@@ -1,0 +1,61 @@
+import { expect, test } from 'claude-code/testing'
+import type { Activity, Worker } from '../hooks/domain/worker'
+import type { Canvas } from '../hooks/domain/canvas'
+import { CUBICLE, DESKS_PER_ROW, drawOffice } from '../hooks/domain/office'
+import { SHIRTS } from '../hooks/domain/sprites'
+
+const w = (activity: Activity): Worker => ({ id: 'a', label: 'Explore', task: 't', activity })
+const same = (a: Canvas, b: Canvas) => a.rgba.every((v, i) => v === b.rgba[i])
+const colours = (c: Canvas, desk: number) => {
+  const found = new Set<number>()
+  const ox = (desk % DESKS_PER_ROW) * CUBICLE, oy = Math.floor(desk / DESKS_PER_ROW) * CUBICLE
+  for (let y = oy; y < oy + CUBICLE; y++) for (let x = ox; x < ox + CUBICLE; x++) found.add(c.pixel(x, y))
+  return found
+}
+
+test('R7 picture is DESKS_PER_ROW cubicles wide, one row per 4 desks', () => {
+  expect([CUBICLE, DESKS_PER_ROW]).toEqual([32, 4])
+  const four = drawOffice([null, null, null, null], 0)
+  expect([four.width, four.height]).toEqual([128, 32])
+  const five = drawOffice([null, null, null, null, null], 0)
+  expect([five.width, five.height]).toEqual([128, 64])
+})
+
+test('R7 every pixel is opaque', () => {
+  const c = drawOffice([w('working'), w('waiting'), w('idle'), null, w('working')], 0)
+  expect(c.rgba.filter((_, i) => i % 4 === 3).every(a => a === 255)).toBe(true)
+})
+
+test('R8 an occupied desk looks different from an empty one', () => {
+  const empty = drawOffice([null, null, null, null], 0)
+  const busy = drawOffice([w('idle'), null, null, null], 0)
+  expect(same(empty, busy)).toBe(false)
+})
+
+test('R8 worker wears SHIRTS[index % SHIRTS.length]', () => {
+  expect(SHIRTS.length).toBe(8)
+  expect(new Set(SHIRTS).size).toBe(8)
+  const desks = Array.from({ length: 10 }, () => w('working'))
+  const c = drawOffice(desks, 0)
+  for (const i of [0, 1, 5, 9]) expect(colours(c, i).has(SHIRTS[i % SHIRTS.length]!)).toBe(true)
+  expect(colours(drawOffice([null, null, null, null], 0), 1).has(SHIRTS[1]!)).toBe(false)
+})
+
+test('R9 working: consecutive frames differ', () => {
+  expect(same(drawOffice([w('working')], 0), drawOffice([w('working')], 1))).toBe(false)
+})
+
+test('R9 idle: frames are identical', () => {
+  expect(same(drawOffice([w('idle')], 0), drawOffice([w('idle')], 1))).toBe(true)
+})
+
+test('R9 waiting: bubble on even frames only', () => {
+  const f = [0, 1, 2, 3].map(n => drawOffice([w('waiting')], n))
+  expect(same(f[0]!, f[1]!)).toBe(false)
+  expect(same(f[0]!, f[2]!)).toBe(true)
+  expect(same(f[1]!, f[3]!)).toBe(true)
+})
+
+test('R9 empty office does not animate', () => {
+  expect(same(drawOffice([null, null, null, null], 0), drawOffice([null, null, null, null], 1))).toBe(true)
+})
