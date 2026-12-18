@@ -74,15 +74,15 @@ export const TYPING = [
   ],
 ]
 
-// Back view, leaning back with hands behind the head.
+// Back view, leaning back: head tipped back, arms resting, mug in one hand.
 export const LEANING = [
   '....AAAA....',
-  '...KAAAAK...',
-  '.SSKAAAAKSS.',
-  'S...KKKK...S',
-  'S.SSSSSSSS.S',
-  '.SSSSSSSSSS.',
+  '...AAAAAA...',
+  '...AAAAAA...',
+  '.SS.KKKK.SSu',
   'SSSSSSSSSSSS',
+  'SSSSSSSSSSSK',
+  'KSSSSSSSSSS.',
   'SSSSSSSSSSSS',
 ]
 
