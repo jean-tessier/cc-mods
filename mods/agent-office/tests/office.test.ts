@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
 import type { Canvas } from '../hooks/domain/canvas'
 import { CUBICLE, DESKS_PER_ROW, drawOffice } from '../hooks/domain/office'
-import { SHIRTS } from '../hooks/domain/sprites'
+import { COLOURS, SHIRTS } from '../hooks/domain/sprites'
 
 const w = (activity: Activity): Worker => ({ id: 'a', label: 'Explore', task: 't', activity })
 const same = (a: Canvas, b: Canvas) => a.rgba.every((v, i) => v === b.rgba[i])
@@ -58,4 +58,9 @@ test('R9 waiting: bubble on even frames only', () => {
 
 test('R9 empty office does not animate', () => {
   expect(same(drawOffice([null, null, null, null], 0), drawOffice([null, null, null, null], 1))).toBe(true)
+})
+
+test('R8 the office is closed on the right by a partition on every row', () => {
+  const c = drawOffice(Array.from({ length: 8 }, () => null), 0)
+  for (const oy of [0, CUBICLE]) expect(c.pixel(c.width - 1, oy + 10)).toBe(COLOURS.wall)
 })

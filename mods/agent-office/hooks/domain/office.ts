@@ -14,6 +14,11 @@ export function drawOffice(desks: Desks, frame: number): Canvas {
     for (let px = (py % 8) / 2; px < c.width; px += 4) c.fill(px, py, 1, 1, COLOURS.carpetDot)
   desks.forEach((worker, i) =>
     drawCubicle(c, (i % DESKS_PER_ROW) * CUBICLE, Math.floor(i / DESKS_PER_ROW) * CUBICLE, worker, SHIRTS[i % SHIRTS.length]!, frame))
+  for (let y = 0; y < c.height; y += CUBICLE) { // closing partition on the right edge
+    c.fill(c.width - 2, y, 2, CUBICLE, COLOURS.wall)
+    c.fill(c.width - 2, y, 1, CUBICLE, COLOURS.wallShadow)
+    c.fill(c.width - 2, y, 2, 1, COLOURS.wallTop)
+  }
   return c
 }
 
