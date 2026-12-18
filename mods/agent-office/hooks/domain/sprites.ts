@@ -11,6 +11,7 @@ export const COLOURS = {
   wall: 0x8d93a1, wallTop: 0xc9cdd6, wallShadow: 0x3a4f62,
   desk: 0xb98552, deskTop: 0xd2a06a, deskFront: 0x7c5230,
   screenOff: 0x16181d, screenDim: 0x23364c, screenLit: 0x2d6fb4, screenText: 0xa8dcff,
+  steam: 0xdce6ee,
 }
 
 export const PALETTE: Record<string, number> = {
@@ -101,6 +102,12 @@ export const MUG = [
   'urru',
   'uuuu',
   'uuu.',
+]
+
+// Steam over a hot mug, swaying left/right between frames.
+export const STEAM = [
+  ['.s..', '..s.', '.s..'],
+  ['..s.', '.s..', '..s.'],
 ]
 
 export const BUBBLE = [

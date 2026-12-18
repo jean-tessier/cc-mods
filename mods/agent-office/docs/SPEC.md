@@ -36,7 +36,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   left, a wooden desk, a monitor, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
 - **R9 Animation.** `working`: monitor lit, arms alternate between frames
-  (frame parity) — consecutive frames differ. `waiting`: a `!` bubble over
+  (frame parity) — consecutive frames differ; their coffee steams, swaying
+  with frame parity. `waiting`: a `!` bubble over
   the head, shown on even frames only. `idle`: worker leaning back, monitor
   dim, picture identical across frames. Empty desk: no worker, monitor off.
 - **R10 Legend.** One line per occupied desk, in desk order:

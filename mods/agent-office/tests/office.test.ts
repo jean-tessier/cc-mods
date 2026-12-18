@@ -64,3 +64,11 @@ test('R8 the office is closed on the right by a partition on every row', () => {
   const c = drawOffice(Array.from({ length: 8 }, () => null), 0)
   for (const oy of [0, CUBICLE]) expect(c.pixel(c.width - 1, oy + 10)).toBe(COLOURS.wall)
 })
+
+test('R9 working: coffee steams, swaying between frames; idle coffee does not', () => {
+  expect(colours(drawOffice([w('working')], 0), 0).has(COLOURS.steam)).toBe(true)
+  expect(drawOffice([w('working')], 0).pixel(27, 6)).toBe(COLOURS.steam)
+  expect(drawOffice([w('working')], 1).pixel(28, 6)).toBe(COLOURS.steam)
+  for (const a of ['idle', 'waiting'] as const) expect(colours(drawOffice([w(a)], 0), 0).has(COLOURS.steam)).toBe(false)
+  expect(colours(drawOffice([null], 0), 0).has(COLOURS.steam)).toBe(false)
+})
