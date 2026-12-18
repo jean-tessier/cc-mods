@@ -5,7 +5,7 @@ a plugin marketplace: install any mod listed in `.claude-plugin/marketplace.json
 from a Claude Code session prompt.
 
 ```text
-/plugin install <mod> --marketplace <owner>/cc-mods
+/plugin install <mod> --marketplace jean-tessier/cc-mods
 ```
 
 ## Developing
