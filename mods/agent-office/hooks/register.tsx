@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { Office } from '../types'
 import { toWorker } from './domain/worker'
@@ -21,19 +21,30 @@ const office = atom(
 
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 
+// One timer per environment: a reload runs `register` again in a fresh one.
+let isTicking = false
+
+function startTicking($: EngineInterface) {
+  if (isTicking) return
+  isTicking = true
+  $.clock.every(TICK_MS, async () => {
+    const workers = (await $.agent.list())
+      .map((a: AgentInfo) => toWorker({ id: a.id, type: a.type, description: a.description, status: a.status, name: a.name }))
+      .filter((w: Worker | undefined): w is Worker => w !== undefined)
+    const prev = await read($, office)
+    const desks = arrange(prev.desks, workers)
+    const isChanged = desks.length !== prev.desks.length || desks.some((d, i) => d !== prev.desks[i])
+    if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1 }))
+  })
+}
+
 export const register: Register = on => {
+  isTicking = false
+
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'office', description: 'Show the active agents in a pixel-art office' })
 
-    $.clock.every(TICK_MS, async () => {
-      const workers = (await $.agent.list())
-        .map(a => toWorker({ id: a.id, type: a.type, description: a.description, status: a.status, name: a.name }))
-        .filter((w): w is Worker => w !== undefined)
-      const prev = await read($, office)
-      const desks = arrange(prev.desks, workers)
-      const isChanged = desks.length !== prev.desks.length || desks.some((d, i) => d !== prev.desks[i])
-      if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1 }))
-    })
+    startTicking($)
 
     return next(e)
   })
@@ -52,6 +63,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    startTicking($)
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame } = await read($, office)
     const canvas = drawOffice(desks, frame)

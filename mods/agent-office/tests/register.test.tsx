@@ -113,3 +113,15 @@ test('each tick advances the frame: a working agent is drawn anew, sized to the 
   expect([first?.columns, first?.rows]).toEqual([40, 5])
   expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
 })
+
+test('a mod loaded mid-session keeps the office refreshing: no session.start, the pane starts the timer', async ($, on) => {
+  const clock = mock.clock(on)
+  on('agent.list', () => ({ value: [agent('running')] }))
+
+  await (await $.ui.mount({ ...PANE, surface: 'terminal' })).unmount()
+  await clock.advance(500)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Text', text: /1 Ada · find files/ }))?.text).toContain('Ada')
+  await ui.unmount()
+})
