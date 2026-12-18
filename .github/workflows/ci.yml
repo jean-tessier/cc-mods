@@ -1,0 +1,21 @@
+name: ci
+on: [pull_request, push]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Keep PRs small and single-mod
+        if: github.event_name == 'pull_request'
+        run: |
+          base=origin/${{ github.base_ref }}
+          lines=$(git diff --numstat "$base"...HEAD | awk '{s+=$1+$2} END {print s+0}')
+          mods=$(git diff --name-only "$base"...HEAD | awk -F/ '$1=="mods"{print $2}' | sort -u | wc -l)
+          echo "changed lines: $lines, mods touched: $mods"
+          [ "$lines" -le 400 ] || { echo "::error::PR changes $lines lines (max 400). Split it."; exit 1; }
+          [ "$mods" -le 1 ]    || { echo "::error::PR touches $mods mods. One mod per PR."; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: scripts/check.sh

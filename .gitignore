@@ -1,0 +1,5 @@
+# Written by the engine each time it loads a mod; never edit or commit.
+mods/*/.claude-plugin/types/
+mods/*/tsconfig.json
+node_modules/
+.DS_Store

@@ -1,0 +1,6 @@
+{
+  "name": "cc-mods",
+  "description": "Claude Code mods, built test-first.",
+  "owner": { "name": "jeantessier" },
+  "plugins": []
+}
