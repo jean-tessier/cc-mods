@@ -1,6 +1,13 @@
 {
   "name": "cc-mods",
   "description": "Claude Code mods, built test-first.",
-  "owner": { "name": "jean-tessier" },
-  "plugins": []
+  "owner": {
+    "name": "jean-tessier"
+  },
+  "plugins": [
+    {
+      "name": "agent-office",
+      "source": "./mods/agent-office"
+    }
+  ]
 }

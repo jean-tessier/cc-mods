@@ -1,0 +1,95 @@
+# agent-office: spec (normative)
+
+The session's active agents drawn as workers in a pixel-art 2D office of
+cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
+(Dn, why, impact) before coding.
+
+## Ubiquitous language
+
+| Term | Meaning |
+|---|---|
+| Agent snapshot | One row of `$.agent.list()` reduced to plain data: `id`, `type`, `description`, `status`, `name?`. |
+| Worker | An agent that is still active, shown at a desk. |
+| Activity | What a worker is doing: `working`, `waiting` or `idle`. |
+| Desk | One cubicle. The office is an ordered list of desks, each empty (`null`) or holding a worker. |
+| Office | The desks plus the animation `frame`. |
+| Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
+
+## Rules
+
+- **R1 Activity.** Status `running` → `working`; `waiting` → `waiting`;
+  `idle` and `pending` → `idle`; `completed`, `failed`, `killed` (and any
+  unknown status) → not a worker: they leave the office.
+- **R2 Name.** A worker's label is `name` if given, else `type`; its task is
+  `description`.
+- **R3 Stable desks.** A worker that stays keeps its desk index.
+- **R4 Leaving.** A worker that leaves frees its desk (`null`); other desks
+  do not move.
+- **R5 Arriving.** New workers, in snapshot order, take the lowest free desk;
+  when none is free a desk is appended.
+- **R6 Minimum office.** The office always has at least `MIN_DESKS = 4`
+  desks; trailing empty desks beyond that are removed.
+- **R7 Layout.** Cubicles are `CUBICLE = 32` px square, `DESKS_PER_ROW = 4`
+  per row. Picture width = `DESKS_PER_ROW * CUBICLE`; height =
+  `ceil(desks / DESKS_PER_ROW) * CUBICLE`. Every pixel is opaque.
+- **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
+  left, a wooden desk, a monitor, a chair. An occupied desk has a worker
+  whose shirt is `SHIRTS[index % SHIRTS.length]`.
+- **R9 Animation.** `working`: monitor lit, arms alternate between frames
+  (frame parity) — consecutive frames differ. `waiting`: a `!` bubble over
+  the head, shown on even frames only. `idle`: worker leaning back, monitor
+  dim, picture identical across frames. Empty desk: no worker, monitor off.
+- **R10 Legend.** One line per occupied desk, in desk order:
+  `{ color: SHIRTS[i % n], text: "<i+1> <label> · <description>" }`.
+- **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
+  opens it. It also opens when an agent spawns.
+- **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
+  adapter reads `$.agent.list()`, arranges the office and advances the
+  frame. It writes state only when a worker is present or the desks changed
+  (no redraws in an empty, unchanged office).
+- **R13 Drawing.** The pane draws the picture as one `Image` sized to the
+  pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
+  (cells are ~1:2), then the legend; with no workers, a dim
+  `No agents at work.` line under the empty office.
+
+## Contract (domain, pure TypeScript, no `$`)
+
+```ts
+// hooks/domain/worker.ts
+export type Activity = 'working' | 'waiting' | 'idle'
+export type AgentSnapshot = { id: string; type: string; description: string; status: string; name?: string }
+export type Worker = { id: string; label: string; task: string; activity: Activity }
+export function toWorker(s: AgentSnapshot): Worker | undefined            // R1, R2
+
+// hooks/domain/seating.ts
+export type Desks = readonly (Worker | null)[]
+export const MIN_DESKS = 4
+export function arrange(prev: Desks, workers: readonly Worker[]): Desks  // R3-R6
+
+// hooks/domain/canvas.ts
+export class Canvas { constructor(width: number, height: number)
+  readonly width: number; readonly height: number; readonly rgba: Uint8Array
+  fill(x: number, y: number, w: number, h: number, rgb: number): void       // clipped
+  pixel(x: number, y: number): number }                                   // 0xRRGGBB
+
+// hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
+// hooks/domain/office.ts
+export const CUBICLE = 32, DESKS_PER_ROW = 4
+export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9
+
+// hooks/domain/legend.ts
+export type LegendLine = { color: number; text: string }
+export function legend(desks: Desks): LegendLine[]                       // R10
+```
+
+## Adapter (`hooks/register.tsx`)
+
+Subscribes `session.start` (register `/office`, start the R12 timer),
+`command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
+`ui.render` `Pane` `agent-office` (R13). One atom: `office: { desks, frame }`
+declared in `types/index.d.ts`. No rules in the adapter.
+
+## Slices (one commit each, test first)
+
+1. worker (R1, R2) · 2. seating (R3-R6) · 3. canvas + sprites + office
+(R7-R9) · 4. legend (R10) · 5. adapter: pane, command, timer (R11-R13).
