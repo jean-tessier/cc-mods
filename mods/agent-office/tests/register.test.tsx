@@ -89,3 +89,27 @@ test('opening follows an agent spawn', async ($, on) => {
 
   expect(opened).toEqual(['agent-office'])
 })
+
+test('each tick advances the frame: a working agent is drawn anew, sized to the pane', async ($, on) => {
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('running')] }))
+  const image = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    const props = (await ui.find({ type: 'Image' }))?.props
+    await ui.unmount()
+    return props
+  }
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(500)
+  const first = await image()
+  await clock.advance(500)
+  const second = await image()
+
+  // 40 columns over a 128x32 office, cells ~1:2: round(40 * 32 / 128 / 2) = 5 rows
+  expect([first?.columns, first?.rows]).toEqual([40, 5])
+  expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
+})
