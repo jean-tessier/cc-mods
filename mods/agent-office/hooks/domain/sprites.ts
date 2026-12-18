@@ -12,6 +12,7 @@ export const COLOURS = {
   desk: 0xb98552, deskTop: 0xd2a06a, deskFront: 0x7c5230,
   screenOff: 0x16181d, screenDim: 0x23364c, screenLit: 0x2d6fb4, screenText: 0xa8dcff,
   steam: 0xdce6ee,
+  bezel: 0xd5dae0, bezelDark: 0x8c949e, keyboard: 0x3a3f48, keys: 0xc4cad2, mouse: 0xeef1f4,
 }
 
 export const PALETTE: Record<string, number> = {
@@ -21,19 +22,29 @@ export const PALETTE: Record<string, number> = {
   P: 0x4caf50, p: 0x2e7d32, o: 0xc0603a, // plant
   u: 0xf2f2f2, r: 0x6d3b1e, // mug, coffee
   B: 0xffffff, R: 0xe53935, // bubble
+  L: COLOURS.bezel, l: COLOURS.bezelDark, // monitor
+  G: COLOURS.keyboard, g: COLOURS.keys, w: COLOURS.mouse,
 }
 
+// Slim silver monitor; same footprint as before so the screen sits where it did.
 export const MONITOR = [
-  'MMMMMMMMMMMMMM',
-  'MmmmmmmmmmmmmM',
-  'MmmmmmmmmmmmmM',
-  'MmmmmmmmmmmmmM',
-  'MmmmmmmmmmmmmM',
-  'MmmmmmmmmmmmmM',
-  'MMMMMMMMMMMMMM',
-  '.....MMMM.....',
-  '...MMMMMMMM...',
+  '.LLLLLLLLLLLL.',
+  'LmmmmmmmmmmmmL',
+  'LmmmmmmmmmmmmL',
+  'LmmmmmmmmmmmmL',
+  'LmmmmmmmmmmmmL',
+  'LmmmmmmmmmmmmL',
+  '.LLLLLLLLLLLL.',
+  '......ll......',
+  '....llllll....',
 ]
+
+export const KEYBOARD = [
+  'gggggggggg',
+  'GGGGGGGGGG',
+]
+
+export const MOUSE = ['w', 'w']
 
 export const CHAIR = [
   '..HHHHHH..',

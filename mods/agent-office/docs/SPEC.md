@@ -33,7 +33,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   per row. Picture width = `DESKS_PER_ROW * CUBICLE`; height =
   `ceil(desks / DESKS_PER_ROW) * CUBICLE`. Every pixel is opaque.
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
-  left, a wooden desk, a monitor, a chair. An occupied desk has a worker
+  left, a wooden desk, a silver monitor with a keyboard and mouse, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
 - **R9 Animation.** `working`: monitor lit, arms alternate between frames
   (frame parity) — consecutive frames differ; their coffee steams, swaying

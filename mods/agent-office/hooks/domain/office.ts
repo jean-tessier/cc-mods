@@ -1,7 +1,7 @@
 import { Canvas } from './canvas'
 import type { Desks } from './seating'
 import type { Worker } from './worker'
-import { BUBBLE, CHAIR, COLOURS, LEANING, MONITOR, MUG, PALETTE, PLANT, SHIRTS, STEAM, TYPING } from './sprites'
+import { BUBBLE, CHAIR, COLOURS, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, PLANT, SHIRTS, STEAM, TYPING } from './sprites'
 
 export const CUBICLE = 32
 export const DESKS_PER_ROW = 4
@@ -45,6 +45,8 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
     for (let row = shift; row < 5; row += 2)
       c.fill(x + 13, y + 4 + row, 3 + ((row * 5 + shift * 3) % 7), 1, k.screenText)
   }
+  stamp(c, KEYBOARD, x + 13, y + 12, {})
+  stamp(c, MOUSE, x + 24, y + 12, {})
   stamp(c, PLANT, x + 5, y + 4, {})
   stamp(c, MUG, x + 26, y + 9, {})
   if (activity === 'working') stamp(c, STEAM[frame % 2]!, x + 26, y + 6, { s: k.steam }) // hot coffee for the busy

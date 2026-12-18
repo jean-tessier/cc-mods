@@ -72,3 +72,9 @@ test('R9 working: coffee steams, swaying between frames; idle coffee does not', 
   for (const a of ['idle', 'waiting'] as const) expect(colours(drawOffice([w(a)], 0), 0).has(COLOURS.steam)).toBe(false)
   expect(colours(drawOffice([null], 0), 0).has(COLOURS.steam)).toBe(false)
 })
+
+test('R8 every desk has a silver monitor, a keyboard and a mouse', () => {
+  const c = drawOffice([w('working'), w('idle'), null, null], 0)
+  for (const d of [0, 1, 2]) for (const part of ['bezel', 'keyboard', 'keys', 'mouse'] as const)
+    expect(colours(c, d).has(COLOURS[part])).toBe(true)
+})
