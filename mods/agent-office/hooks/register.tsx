@@ -57,6 +57,8 @@ export const register: Register = on => {
 
   on('agent.spawn', async ($, e, next) => {
     const spawned = await next(e)
+    if (spawned.deny) return spawned
+    startTicking($)
     await $.ui.open({ id: PANE, title: TITLE })
 
     return spawned

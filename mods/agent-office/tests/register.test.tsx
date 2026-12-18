@@ -125,3 +125,17 @@ test('a mod loaded mid-session keeps the office refreshing: no session.start, th
   expect((await ui.find({ type: 'Text', text: /1 Ada · find files/ }))?.text).toContain('Ada')
   await ui.unmount()
 })
+
+test('a denied spawn started nothing, so the pane stays closed', async ($, on) => {
+  const opened: string[] = []
+  on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
+  on('agent.spawn', () => ({ deny: 'no' }))
+
+  const result = await $.agent.spawn({
+    tool_use_id: 't1', prompt: 'y', description: 'x', subagentType: 'Explore',
+    provider: { plugin: 'other', tier: 'user' }, parentModel: 'm', background: true, fork: false,
+  })
+
+  expect(result.deny).toBe('no')
+  expect(opened).toEqual([])
+})
