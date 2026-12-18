@@ -1,10 +1,59 @@
-import type { Canvas } from './canvas'
+import { Canvas } from './canvas'
 import type { Desks } from './seating'
+import type { Worker } from './worker'
+import { BUBBLE, CHAIR, COLOURS, LEANING, MONITOR, MUG, PALETTE, PLANT, SHIRTS, TYPING } from './sprites'
 
 export const CUBICLE = 32
 export const DESKS_PER_ROW = 4
 
 // R7-R9
 export function drawOffice(desks: Desks, frame: number): Canvas {
-  throw new Error('todo')
+  const c = new Canvas(DESKS_PER_ROW * CUBICLE, Math.ceil(desks.length / DESKS_PER_ROW) * CUBICLE)
+  c.fill(0, 0, c.width, c.height, COLOURS.carpet) // slots past the last desk are bare floor
+  for (let py = 0; py < c.height; py += 4)
+    for (let px = (py % 8) / 2; px < c.width; px += 4) c.fill(px, py, 1, 1, COLOURS.carpetDot)
+  desks.forEach((worker, i) =>
+    drawCubicle(c, (i % DESKS_PER_ROW) * CUBICLE, Math.floor(i / DESKS_PER_ROW) * CUBICLE, worker, SHIRTS[i % SHIRTS.length]!, frame))
+  return c
+}
+
+function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shirt: number, frame: number) {
+  const k = COLOURS
+  c.fill(x, y + 4, CUBICLE, 1, k.wallShadow)
+  c.fill(x + 3, y, 1, CUBICLE, k.wallShadow)
+  c.fill(x, y, CUBICLE, 4, k.wall)
+  c.fill(x, y, 3, CUBICLE, k.wall)
+  c.fill(x, y, CUBICLE, 1, k.wallTop)
+  c.fill(x, y, 1, CUBICLE, k.wallTop)
+
+  c.fill(x + 5, y + 6, 26, 8, k.desk)
+  c.fill(x + 5, y + 6, 26, 1, k.deskTop)
+  c.fill(x + 5, y + 14, 26, 2, k.deskFront)
+
+  const activity = worker?.activity
+  const screen = activity === 'working' || activity === 'waiting' ? k.screenLit
+    : activity === 'idle' ? k.screenDim : k.screenOff
+  stamp(c, MONITOR, x + 11, y + 3, { m: screen })
+  if (activity === 'idle') c.fill(x + 22, y + 9, 1, 1, 0x7cff7c) // standby light
+  if (activity === 'working' || activity === 'waiting') {
+    const shift = activity === 'working' ? frame % 2 : 0
+    for (let row = shift; row < 5; row += 2)
+      c.fill(x + 13, y + 4 + row, 3 + ((row * 5 + shift * 3) % 7), 1, k.screenText)
+  }
+  stamp(c, PLANT, x + 5, y + 4, {})
+  stamp(c, MUG, x + 26, y + 9, {})
+
+  if (worker?.activity === 'working') stamp(c, TYPING[frame % 2]!, x + 12, y + 13, { S: shirt })
+  else if (worker) stamp(c, LEANING, x + 12, y + 16, { S: shirt })
+  stamp(c, CHAIR, x + 13, y + 21, {})
+  if (worker?.activity === 'waiting' && frame % 2 === 0) stamp(c, BUBBLE, x + 22, y + 9, {})
+}
+
+function stamp(c: Canvas, sprite: readonly string[], x: number, y: number, extra: Record<string, number>) {
+  sprite.forEach((line, dy) => {
+    for (let dx = 0; dx < line.length; dx++) {
+      const rgb = extra[line[dx]!] ?? PALETTE[line[dx]!]
+      if (rgb !== undefined) c.fill(x + dx, y + dy, 1, 1, rgb)
+    }
+  })
 }
