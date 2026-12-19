@@ -52,17 +52,19 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `No agents at work.` line under the empty office.
-- **R14 Decor.** An occupied cubicle is adorned from its worker's `id`: one
-  desk item (`DESK_DECOR`), one wall item and one floor item (`WALL_DECOR`,
-  `FLOOR_DECOR`, each may be `none`). The pick hashes the id, so it looks
-  random, varies across agents, and never changes for the same agent or
-  between frames. An empty desk is bare: no decor and no coffee mug.
+- **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
+  picks one desk item (`DESK_DECOR`), one wall item and one floor item
+  (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
+  so it looks random, varies across cubicles, and never changes between
+  frames. It shows only the items the cubicle has earned (R16). The coffee mug
+  belongs to the worker: an empty desk has none.
 - **R15 Tenure.** Each desk index has a tenure: the working time earned
-  there. Every tick adds `TICK_MS` to each desk whose worker is `working`;
-  idle, waiting and empty desks earn nothing. Tenure only grows.
-- **R16 Accumulation** (drawn from S2). A cubicle with tenure ≥ `EARN_MS[k]`
+  there. Each tick, a desk whose worker is `working` gains the tick's ms;
+  idle, waiting and empty desks gain nothing. Tenure only grows.
+- **R16 Accumulation.** A cubicle with tenure ≥ `EARN_MS[k]`
   (`[2 min, 10 min, 30 min]`) shows its first k+1 items, in the order desk,
-  wall, floor. A desk under `EARN_MS[0]` is bare.
+  wall, floor, whether or not a worker sits there. A desk under `EARN_MS[0]`
+  is bare.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -99,7 +101,7 @@ export function itemsEarned(ms: number): 0 | 1 | 2 | 3                   // R16
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
 export const CUBICLE = 32, DESKS_PER_ROW = 4
-export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9, R14
+export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
@@ -110,7 +112,7 @@ export function legend(desks: Desks): LegendLine[]                       // R10
 
 Subscribes `session.start` (register `/office`, start the R12 timer),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
-`ui.render` `Pane` `agent-office` (R13). One atom: `office: { desks, frame }`
+`ui.render` `Pane` `agent-office` (R13). One atom: `office: { desks, frame, tenure }`
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)

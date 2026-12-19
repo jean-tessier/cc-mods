@@ -1,4 +1,4 @@
-// R14: each agent's cubicle is adorned from its id — looks random, never flickers.
+// R14: each cubicle is adorned from its desk key — looks random, never flickers.
 export const DESK_DECOR = ['plant', 'cactus', 'lamp', 'books', 'photo'] as const
 export const WALL_DECOR = ['none', 'note', 'picture', 'pennant'] as const
 export const FLOOR_DECOR = ['none', 'ficus', 'bin', 'cabinet', 'beanbag'] as const

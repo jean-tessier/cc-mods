@@ -6,6 +6,7 @@ import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
 import { arrange, MIN_DESKS } from './domain/seating'
 import { drawOffice } from './domain/office'
+import { accrue } from './domain/tenure'
 import { legend } from './domain/legend'
 
 const PANE = 'agent-office'
@@ -15,8 +16,8 @@ const TICK_MS = 500
 // Change the tag when the office's fields change.
 const office = atom(
   { plugin: 'agent-office', key: 'office' } as const,
-  { desks: Array(MIN_DESKS).fill(null), frame: 0 } as Office,
-  { shape: 'office-1' },
+  { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [] } as Office,
+  { shape: 'office-2' },
 )
 
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
@@ -34,7 +35,7 @@ function startTicking($: EngineInterface) {
     const prev = await read($, office)
     const desks = arrange(prev.desks, workers)
     const isChanged = desks.length !== prev.desks.length || desks.some((d, i) => d !== prev.desks[i])
-    if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1 }))
+    if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
   })
 }
 
@@ -67,8 +68,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     startTicking($)
     const { Box, Text, Image } = $.ui.resolve(e)
-    const { desks, frame } = await read($, office)
-    const canvas = drawOffice(desks, frame)
+    const { desks, frame, tenure } = await read($, office)
+    const canvas = drawOffice(desks, frame, tenure)
     const columns = Math.min(255, Math.max(1, e.props.bodyColumns))
     const rows = Math.min(255, Math.max(1, Math.round((columns * canvas.height) / canvas.width / 2)))
 
