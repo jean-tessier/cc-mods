@@ -105,6 +105,17 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   (`COLOURS.nightSky`) otherwise; both distinct from the wall greys. The
   adapter reads `$.clock.now()` and the host's UTC offset each time it draws,
   so a DST change is picked up; the domain takes only the minute of the day.
+- **R21 Sun and moon.** `skyAt(minuteOfDay)` gives the sky's tint and the sun's
+  and moon's places on their arcs, `{ x, alt }` from 0 (left, horizon) to 1
+  (right, top), or none below the horizon. The sun rises at 06:00 at the left,
+  is highest at noon and sets at 18:00 at the right; the moon follows the same
+  arc 12 hours later (rises 18:00, highest at midnight, sets 06:00; no
+  phases). Dawn (05:30 up to 06:30) tints the sky `COLOURS.dawnSky`, dusk
+  (17:30 up to 18:30) `COLOURS.duskSky`; day and night sky as R20 outside them.
+  Each body is a 5x5 square (`COLOURS.sun`, `COLOURS.moon`) kept inside the
+  sky, so the frame is never covered; the skyline (R22) stands in front of a
+  low sun or moon. Sky, tint and body colours are distinct from each other and
+  the wall greys.
 - **R22 Skyline.** A fixed city skyline (`SKYLINE`, buildings `[x, width,
   height]`) stands on the sill inside the window: in front of the sky, behind
   the frame. Building tops stay in the lower part of the band, so at least
@@ -169,9 +180,16 @@ export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
 // hooks/domain/clock.ts
 export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
 
+// hooks/domain/sky.ts
+export type Arc = { x: number; alt: number }
+export type Sky = { tint: number; sun?: Arc; moon?: Arc }
+export function isDay(minuteOfDay: number): boolean                      // R20: 06:00 up to 18:00
+export function skyAt(minuteOfDay: number): Sky                          // R20, R21
+
 // hooks/domain/window.ts
 export const WINDOW_H = 24
-export function drawWindow(minuteOfDay: number): Canvas                  // R20, R22
+export function bodyAt(arc: Arc): [number, number]                     // R21: top-left of the 5x5 body, inside the sky
+export function drawWindow(minuteOfDay: number): Canvas                  // R20, R21, R22
 
 // hooks/domain/skyline.ts
 export type Building = readonly [x: number, width: number, height: number]
