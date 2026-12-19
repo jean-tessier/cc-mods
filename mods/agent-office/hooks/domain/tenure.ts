@@ -5,6 +5,7 @@ export type Tenure = readonly number[]
 export const EARN_MS = [120_000, 600_000, 1_800_000] as const // 2, 10, 30 min
 
 export function accrue(t: Tenure, desks: Desks, ms: number): Tenure {
+  if (!desks.some(d => d?.activity === 'working')) return t
   return Array.from({ length: Math.max(t.length, desks.length) }, (_, i) =>
     (t[i] ?? 0) + (desks[i]?.activity === 'working' ? ms : 0))
 }
