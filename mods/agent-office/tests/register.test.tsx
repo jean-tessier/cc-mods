@@ -155,7 +155,8 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
   await ui.unmount()
 
   const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, null, null, null]
-  const picture = (tenure: number[]) => (drawOffice(desks, 240, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
+  const frame = 120_000 / 500 // ticks in 2 min at TICK_MS; only frame % 2 matters
+  const picture = (tenure: number[]) => (drawOffice(desks, frame, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
   expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
   expect(source?.rgba === picture([])).toBe(false)
 })

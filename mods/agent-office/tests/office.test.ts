@@ -89,7 +89,7 @@ test('R16 a cubicle shows its earned decor, empty or not; an empty one has no mu
   for (let i = 0; i < 8; i++) for (const worker of [null, w('idle')]) {
     const desks = Array.from({ length: 8 }, (_, j) => (j === i ? worker : null))
     const at = (ms: number) => drawOffice(desks, 0, desks.map((_, j) => (j === i ? ms : 0)))
-    const d = decorate('desk-' + i)
+    const d = decorate(`desk-${i}`)
     expect(same(at(EARN_MS[0] - 1), at(0))).toBe(true)
     expect(same(at(EARN_MS[0]), at(0))).toBe(false)
     expect(same(at(EARN_MS[1]), at(EARN_MS[0]))).toBe(d.wall === 'none')

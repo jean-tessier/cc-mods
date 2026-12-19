@@ -51,7 +51,7 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   stamp(c, KEYBOARD, x + 13, y + 12, {})
   stamp(c, MOUSE, x + 24, y + 12, {})
   const earned = itemsEarned(ms) // the desk owns its decor; empty or not, it shows what it has earned
-  const decor = decorate('desk-' + i)
+  const decor = decorate(`desk-${i}`)
   if (earned >= 1) stamp(c, DECOR[decor.desk], x + 5, y + 4, {})
   if (earned >= 2 && decor.wall !== 'none') stamp(c, DECOR[decor.wall], x + 25, y, {})
   const floor = earned < 3 || decor.floor === 'none' ? [] : DECOR[decor.floor]
