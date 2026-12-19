@@ -57,6 +57,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `FLOOR_DECOR`, each may be `none`). The pick hashes the id, so it looks
   random, varies across agents, and never changes for the same agent or
   between frames. An empty desk is bare: no decor and no coffee mug.
+- **R15 Tenure.** Each desk index has a tenure: the working time earned
+  there. Every tick adds `TICK_MS` to each desk whose worker is `working`;
+  idle, waiting and empty desks earn nothing. Tenure only grows.
+- **R16 Accumulation** (drawn from S2). A cubicle with tenure ≥ `EARN_MS[k]`
+  (`[2 min, 10 min, 30 min]`) shows its first k+1 items, in the order desk,
+  wall, floor. A desk under `EARN_MS[0]` is bare.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -83,6 +89,12 @@ export const DESK_DECOR, WALL_DECOR, FLOOR_DECOR                          // ite
 export type DeskItem = (typeof DESK_DECOR)[number]                       // likewise WallItem, FloorItem
 export type Decor = { desk: DeskItem; wall: WallItem; floor: FloorItem }
 export function decorate(id: string): Decor                              // R14
+
+// hooks/domain/tenure.ts
+export type Tenure = readonly number[]                                   // working ms per desk index
+export const EARN_MS = [120_000, 600_000, 1_800_000] as const            // 2, 10, 30 min
+export function accrue(t: Tenure, desks: Desks, ms: number): Tenure      // R15
+export function itemsEarned(ms: number): 0 | 1 | 2 | 3                   // R16
 
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
