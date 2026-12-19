@@ -13,8 +13,28 @@ test('R12 a worker leaving needs a redraw', () => {
   expect(needsRedraw([ada, null, null, null], EMPTY)).toBe(true)
 })
 
-test('R12 any seated worker needs a redraw, to animate', () => {
+const idle: Worker = { ...ada, activity: 'idle' }
+
+test('R12 a working worker keeps the office redrawing, to animate', () => {
   expect(needsRedraw([ada, null, null, null], [{ ...ada }, null, null, null])).toBe(true)
+})
+
+test('R12 a waiting worker keeps the office redrawing', () => {
+  const waiting: Worker = { ...ada, activity: 'waiting' }
+  expect(needsRedraw([waiting, null, null, null], [{ ...waiting }, null, null, null])).toBe(true)
+})
+
+test('R12 an idle worker on unchanged desks needs no redraw', () => {
+  expect(needsRedraw([idle, null, null, null], [{ ...idle }, null, null, null])).toBe(false)
+})
+
+test('R12 an idle worker that starts working needs a redraw', () => {
+  expect(needsRedraw([idle, null, null, null], [ada, null, null, null])).toBe(true)
+})
+
+test('R12 an idle desk whose label or task changes needs a redraw', () => {
+  expect(needsRedraw([idle, null, null, null], [{ ...idle, label: 'Bob' }, null, null, null])).toBe(true)
+  expect(needsRedraw([idle, null, null, null], [{ ...idle, task: 'other' }, null, null, null])).toBe(true)
 })
 
 test('R12 a change in desk count needs a redraw', () => {

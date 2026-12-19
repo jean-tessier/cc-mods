@@ -49,9 +49,13 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
-  adapter reads `$.agent.list()`, arranges the office and advances the
-  frame. It writes state only when a worker is present or the desks changed
-  (no redraws in an empty, unchanged office).
+  adapter reads `$.agent.list()`, arranges the office and, when something
+  visible can change, advances the frame and accrues tenure. Something
+  visible can change when a worker is `working` or `waiting`, or the desks
+  changed: a worker arrived, left, or changed label, task or activity, or
+  the desk count changed. Otherwise it writes no state. Idle workers, empty desks and a napping cat
+  look the same on every frame (R9, R18) and earn no tenure (R15), so an
+  office with no working or waiting worker is not redrawn.
 - **R13 Drawing.** The pane draws the picture as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
@@ -64,7 +68,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   belongs to the worker: an empty desk has none.
 - **R15 Tenure.** Each desk index has a tenure: the working time earned
   there. Each tick, a desk whose worker is `working` gains the tick's ms;
-  idle, waiting and empty desks gain nothing. Tenure only grows.
+  idle, waiting and empty desks gain nothing. Tenure only grows; a tick
+  with no working desk leaves it as it was.
 - **R16 Accumulation.** A cubicle with tenure ≥ `EARN_MS[k]`
   (`[2 min, 10 min, 30 min]`) shows its first k+1 items, in the order desk,
   wall, floor, whether or not a worker sits there. A desk under `EARN_MS[0]`

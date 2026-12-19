@@ -83,6 +83,23 @@ test('an empty, unchanged office writes no state', async ($, on) => {
   expect(writes).toBe(0)
 })
 
+test('an idle, unchanged office writes no state after it is seated', async ($, on) => {
+  const clock = mock.clock(on)
+  let writes = 0
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('idle')] }))
+  on('state.set', (_, e, next) => { writes++; return next(e) })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(500)
+  writes = 0
+  await clock.advance(2000)
+
+  expect(writes).toBe(0)
+})
+
 test('opening follows an agent spawn', async ($, on) => {
   const opened: string[] = []
   on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
@@ -203,7 +220,7 @@ test('tenure is stored per project', async ($, on) => {
   expect(await drawn($)).toBe(picture([1_800_000]))
 })
 
-for (const [who, agents, expected] of [['a working agent', [agent('running')], 2], ['no agent', [], 0]] as const) {
+for (const [who, agents, expected] of [['a working agent', [agent('running')], 2], ['no agent', [], 0], ['an idle agent', [agent('idle')], 0]] as const) {
   test(`tenure is flushed to the store once a minute, and not when unchanged: ${who}`, async ($, on) => {
     const clock = mock.clock(on)
     const writes: unknown[] = []

@@ -17,6 +17,11 @@ test('R15 tenure grows to cover new desks and never shrinks', () => {
   expect(t).toEqual([1, 2])
 })
 
+test('R15 a tick with no working desk leaves tenure as it was, unpadded', () => {
+  const t: number[] = []
+  expect(accrue(t, [w('a', 'idle'), null, null, null], 5)).toBe(t)
+})
+
 test('R16 items earned: none before 2 min, then desk at 2 min, wall at 10 min, floor at 30 min, capped at 3', () => {
   expect(EARN_MS).toEqual([120_000, 600_000, 1_800_000])
   expect(itemsEarned(0)).toBe(0)
