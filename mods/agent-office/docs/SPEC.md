@@ -188,6 +188,7 @@ export function skyAt(minuteOfDay: number): Sky                          // R20,
 
 // hooks/domain/window.ts
 export const WINDOW_H = 24
+export function bodyAt(arc: Arc): [number, number]                     // R21: top-left of the 5x5 body, inside the sky
 export function drawWindow(minuteOfDay: number): Canvas                  // R20, R21, R22
 
 // hooks/domain/skyline.ts

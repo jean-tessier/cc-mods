@@ -8,14 +8,20 @@ export const WINDOW_H = 24
 
 const BODY = 5
 
-// R21: a 5x5 sun or moon on its arc, kept inside the sky (x 2..125, y 2..20).
+const WIDTH = DESKS_PER_ROW * CUBICLE
+
+// R21: top-left of a 5x5 sun or moon on its arc, kept inside the sky (x 2..125, y 2..20).
+export function bodyAt(arc: Arc): [number, number] {
+  return [2 + Math.round(arc.x * (WIDTH - 4 - BODY)), 2 + Math.round((1 - arc.alt) * (WINDOW_H - 5 - BODY))]
+}
+
 function drawBody(c: Canvas, arc: Arc | undefined, rgb: number): void {
-  if (arc) c.fill(2 + Math.round(arc.x * (c.width - 4 - BODY)), 2 + Math.round((1 - arc.alt) * (c.height - 5 - BODY)), BODY, BODY, rgb)
+  if (arc) c.fill(...bodyAt(arc), BODY, BODY, rgb)
 }
 
 // R20: a band of sky in a partition-grey frame, its sill along the bottom.
 export function drawWindow(minuteOfDay: number): Canvas {
-  const c = new Canvas(DESKS_PER_ROW * CUBICLE, WINDOW_H)
+  const c = new Canvas(WIDTH, WINDOW_H)
   c.fill(0, 0, c.width, c.height, COLOURS.wall)
   c.fill(0, 0, c.width, 1, COLOURS.wallTop)
   const sky = skyAt(minuteOfDay)
