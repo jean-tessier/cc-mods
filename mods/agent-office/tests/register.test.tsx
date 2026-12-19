@@ -23,15 +23,15 @@ const agent = (status: string) =>
 
 test('/office opens the pane', async ($, on) => {
   mock.clock(on)
-  const opened: string[] = []
+  const opened: unknown[] = []
   on('command.register', () => ({ value: { command: 'office' } }))
-  on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
+  on('ui.open', (_, e) => { opened.push({ id: e.id, title: e.title }); return { value: { isPlaced: true } } })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.command.run({ command: 'office', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
 
-  expect(opened).toEqual(['agent-office'])
+  expect(opened).toEqual([{ id: 'agent-office', title: 'Agent office' }])
 })
 
 test('the pane draws a picture and a legend line for a running agent, on every surface', async ($, on) => {
@@ -48,7 +48,9 @@ test('the pane draws a picture and a legend line for a running agent, on every s
     const ui = await $.ui.mount({ ...PANE, surface })
 
     expect(await ui.find({ type: 'Image' })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /1 Ada · find files/ }))?.text).toContain('Ada')
+    const line = await ui.find({ type: 'Text', text: /1 Ada · find files/ })
+    expect(line?.text).toContain('Ada')
+    expect(line?.props.color).toBe('#e53935')
     expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeUndefined()
     await ui.unmount()
   }
@@ -60,7 +62,9 @@ test('with no agents the pane says so, under the empty office', async ($, on) =>
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
   expect(await ui.find({ type: 'Image' })).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /No agents at work/ }))?.text).toBe('No agents at work.')
+  const line = await ui.find({ type: 'Text', text: /No agents at work/ })
+  expect(line?.text).toBe('No agents at work.')
+  expect(line?.props.dimColor).toBe(true)
   await ui.unmount()
 })
 
