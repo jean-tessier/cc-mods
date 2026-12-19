@@ -6,3 +6,10 @@ export function needsRedraw(prev: Desks, next: Desks): boolean {
     // ponytail: key order fixed by toWorker; field compare if Worker gains non-JSON fields
     JSON.stringify(prev) !== JSON.stringify(next)
 }
+
+// R12: a needed redraw advances the office; else a new local minute (or one the
+// timer has not seen yet) redraws the sky only, so an idle office keeps the time.
+export function redraw(prev: Desks, next: Desks, prevMinute: number | null, minute: number): 'office' | 'sky' | 'none' {
+  if (needsRedraw(prev, next)) return 'office'
+  return prevMinute === minute ? 'none' : 'sky'
+}

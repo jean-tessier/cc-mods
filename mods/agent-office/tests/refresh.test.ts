@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { needsRedraw } from '../hooks/domain/refresh'
+import { needsRedraw, redraw } from '../hooks/domain/refresh'
 import type { Worker } from '../hooks/domain/worker'
 
 const ada: Worker = { id: 'a1', label: 'Ada', task: 'fix bug', activity: 'working' }
@@ -39,4 +39,21 @@ test('R12 an idle desk whose label or task changes needs a redraw', () => {
 
 test('R12 a change in desk count needs a redraw', () => {
   expect(needsRedraw([...EMPTY, null], EMPTY)).toBe(true)
+})
+
+test('R12 a new local minute redraws an unchanged office, sky only', () => {
+  expect(redraw(EMPTY, [null, null, null, null], 600, 601)).toBe('sky')
+})
+
+test('R12 the same local minute on an unchanged office needs no redraw', () => {
+  expect(redraw([idle, null, null, null], [{ ...idle }, null, null, null], 600, 600)).toBe('none')
+})
+
+test('R12 an office that needs a redraw redraws in full, whatever the minute', () => {
+  expect(redraw([ada, null, null, null], [{ ...ada }, null, null, null], 600, 600)).toBe('office')
+  expect(redraw(EMPTY, [ada, null, null, null], 600, 601)).toBe('office')
+})
+
+test('R12 a sky not yet drawn by the timer needs a sky redraw', () => {
+  expect(redraw(EMPTY, [null, null, null, null], null, 0)).toBe('sky')
 })

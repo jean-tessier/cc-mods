@@ -76,19 +76,42 @@ test('with no agents the pane says so, under the empty office', async ($, on) =>
   await ui.unmount()
 })
 
-test('an empty, unchanged office writes no state', async ($, on) => {
-  const clock = mock.clock(on)
-  let writes = 0
+test('R12 an idle office redraws when the local minute changes, and writes nothing otherwise', async ($, on) => {
+  const clock = mock.clock(on) // stands at 0: a minute boundary in every zone, as offsets are whole minutes
+  const writes: { minute: number | null }[] = []
   on('command.register', () => ({ value: { command: 'office' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('agent.list', () => ({ value: [] }))
-  on('state.set', (_, e, next) => { writes++; return next(e) })
+  on('state.set', (_, e, next) => { writes.push((e.value as { value: { minute: number | null } }).value); return next(e) })
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await clock.advance(2000)
+  await clock.advance(500)
+  expect(writes.map(w => w.minute)).toEqual([localMinute(0)]) // the first tick notes the sky the pane drew
+  await clock.advance(59_000)
+  expect(writes.length).toBe(1)
+  await clock.advance(500)
 
-  expect(writes).toBe(0)
+  expect(writes.map(w => w.minute)).toEqual([localMinute(0), localMinute(60_000)])
+  expect(localMinute(60_000)).not.toBe(localMinute(0))
+})
+
+test('R12 a sky-only redraw neither advances the frame nor earns tenure', async ($, on) => {
+  const clock = mock.clock(on)
+  const writes: { frame: number; tenure: readonly number[]; minute: number | null }[] = []
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('idle')] }))
+  on('state.set', (_, e, next) => { writes.push((e.value as { value: (typeof writes)[number] }).value); return next(e) })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(60_000)
+
+  const [seated, sky] = writes
+  expect(writes.length).toBe(2)
+  expect(sky?.minute).toBe(localMinute(60_000))
+  expect([sky?.frame, sky?.tenure]).toEqual([seated?.frame, seated?.tenure])
 })
 
 test('an idle, unchanged office writes no state after it is seated', async ($, on) => {
