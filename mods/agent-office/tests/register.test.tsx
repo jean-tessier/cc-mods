@@ -78,7 +78,7 @@ test('with no agents the pane says so, under the empty office', async ($, on) =>
 
 test('R12, R26 an idle office advances the frame every tick, for the snoring cat, and earns no tenure', async ($, on) => {
   const clock = mock.clock(on)
-  const writes: { frame: number; tenure: readonly number[]; minute: number | null }[] = []
+  const writes: { frame: number; tenure: readonly number[] }[] = []
   on('command.register', () => ({ value: { command: 'office' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -90,7 +90,6 @@ test('R12, R26 an idle office advances the frame every tick, for the snoring cat
 
   expect(writes.map(w => w.frame)).toEqual(Array.from({ length: 120 }, (_, i) => i + 1))
   expect(writes.every(w => w.tenure.length === 0)).toBe(true)
-  expect(writes.at(-1)?.minute).toBe(localMinute(60_000)) // the sky keeps the time
 })
 
 test('opening follows an agent spawn', async ($, on) => {

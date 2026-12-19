@@ -54,18 +54,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
-  adapter reads `$.agent.list()`, arranges the office and, when something
-  visible can change, advances the frame and accrues tenure. Something
-  visible can change when a worker is `working` or `waiting`, or the desks
-  changed: a worker arrived, left, or changed label, task or activity, or
-  the desk count changed. Otherwise it writes only when the local minute of
-  the day (R20) differs from the one it last wrote, the first tick included:
-  it then notes the new minute so the pane redraws its sky, without advancing
-  the frame or accruing tenure. A napping cat snores (R26), so it too
-  advances the frame every tick; as the cat naps whenever no one is
-  `working`, every tick now advances the frame, and an idle or empty office
-  writes every tick rather than at most once a minute. Those frames earn no
-  tenure, as no desk is working (R15).
+  adapter reads `$.agent.list()`, arranges the office, advances the frame
+  and accrues tenure. Every tick writes, so the pane redraws each tick and
+  reads the clock for its sky (R20): working and waiting workers animate
+  (R9), and with no one `working` the cat naps and snores (R26). Ticks with
+  no `working` desk earn no tenure (R15).
 - **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
@@ -216,10 +209,6 @@ export function zzzAt(frame: number, desks: Desks): { sprite: readonly string[];
 export type LegendLine = { color: number; text: string }
 export function legend(desks: Desks): LegendLine[]                       // R10
 
-// hooks/domain/refresh.ts
-export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
-export function redraw(prev: Desks, next: Desks, prevMinute: number | null, minute: number): 'office' | 'sky' | 'none' // R12
-
 // hooks/domain/clock.ts
 export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
 export function dayOfYear(ms: number, minutesWest: number): number      // R24: 1..366, local
@@ -259,8 +248,8 @@ Subscribes `session.start` (register `/office`, load tenure (R17), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
-local offset for R20; the timer reads them too, for R12; with `options.latitude`
-set it passes R24's sun for the local day, R25). One atom: `office: { desks, frame, tenure, minute }` (shape `office-3`)
+local offset for R20; with `options.latitude`
+set it passes R24's sun for the local day, R25). One atom: `office: { desks, frame, tenure }` (shape `office-4`)
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)
