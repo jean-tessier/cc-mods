@@ -6,12 +6,13 @@ import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
 import { arrange, MIN_DESKS } from './domain/seating'
 import { drawOffice } from './domain/office'
-import { accrue } from './domain/tenure'
+import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
 
 const PANE = 'agent-office'
 const TITLE = 'Agent office'
 const TICK_MS = 500
+const FLUSH_MS = 60_000
 
 // Change the tag when the office's fields change.
 const office = atom(
@@ -24,6 +25,29 @@ const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 
 // One timer per environment: a reload runs `register` again in a fresh one.
 let isTicking = false
+let storeKey: string | undefined // read once: a later `/cd` must not move this office's tenure
+let flushed = '[]'
+
+const keyOf = async ($: EngineInterface) => (storeKey ??= `tenure-1:${await $.session.root()}`)
+
+async function loadTenure($: EngineInterface) {
+  try {
+    const stored = parseTenure(await $.store.get(await keyOf($)))
+    await update($, office, o => ({ ...o, tenure: mergeTenure(o.tenure, stored) }))
+  } catch {} // an unreadable store means no history; the office runs on
+}
+
+async function flushTenure($: EngineInterface) {
+  try {
+    const { tenure } = await read($, office)
+    const json = JSON.stringify(tenure)
+    if (json === flushed) return
+    const key = await keyOf($)
+    const held = await $.store.get(key, { isVersioned: true })
+    const { isSet } = await $.store.set(key, mergeTenure(parseTenure(held.value), tenure), { ifVersion: held.version })
+    if (isSet) flushed = json
+  } catch {} // a missed version or a refused write retries at the next flush
+}
 
 function startTicking($: EngineInterface) {
   if (isTicking) return
@@ -37,14 +61,18 @@ function startTicking($: EngineInterface) {
     const isChanged = desks.length !== prev.desks.length || desks.some((d, i) => d !== prev.desks[i])
     if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
   })
+  $.clock.every(FLUSH_MS, () => flushTenure($))
 }
 
 export const register: Register = on => {
   isTicking = false
+  storeKey = undefined
+  flushed = '[]'
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'office', description: 'Show the active agents in a pixel-art office' })
 
+    await loadTenure($)
     startTicking($)
 
     return next(e)

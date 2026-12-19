@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
-import { accrue, EARN_MS, itemsEarned } from '../hooks/domain/tenure'
+import { accrue, EARN_MS, itemsEarned, mergeTenure, parseTenure } from '../hooks/domain/tenure'
 
 const w = (id: string, activity: Activity): Worker => ({ id, label: id, task: '', activity })
 
@@ -27,4 +27,17 @@ test('R16 items earned: none before 2 min, then desk at 2 min, wall at 10 min, f
   expect(itemsEarned(1_799_999)).toBe(2)
   expect(itemsEarned(1_800_000)).toBe(3)
   expect(itemsEarned(1e12)).toBe(3)
+})
+
+test('R17 parseTenure: missing or corrupt store gives an empty tenure; bad entries count as 0', () => {
+  for (const v of [undefined, null, 'x', { 0: 5 }]) expect(parseTenure(v)).toEqual([])
+  expect(parseTenure([1, -5, NaN, Infinity, '3', 2])).toEqual([1, 0, 0, 0, 0, 2])
+})
+
+test('R17 mergeTenure keeps the larger total per desk', () => {
+  const a = [5, 1]
+  const b = [2, 9, 4]
+  expect(mergeTenure(a, b)).toEqual([5, 9, 4])
+  expect(mergeTenure(b, a)).toEqual([5, 9, 4])
+  expect([a, b]).toEqual([[5, 1], [2, 9, 4]])
 })

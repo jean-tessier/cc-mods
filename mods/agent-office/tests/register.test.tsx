@@ -1,5 +1,6 @@
 import type { AgentInfo } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
 
 const PANE = {
@@ -159,4 +160,77 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
   const picture = (tenure: number[]) => (drawOffice(desks, frame, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
   expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
   expect(source?.rgba === picture([])).toBe(false)
+})
+
+const ROOT = '/projects/a'
+const EMPTY = [null, null, null, null]
+const picture = (tenure: number[]) => (drawOffice(EMPTY, 0, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
+const startIn = async (...[$, on]: Parameters<TestBody>) => {
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.root', () => ({ value: ROOT }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true })
+}
+const drawn = async ($: Parameters<TestBody>[0]) => {
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string } | undefined
+  await ui.unmount()
+  return source?.rgba
+}
+
+test('a stored tenure decorates the office after a restart', async ($, on) => {
+  mock.clock(on)
+  mock.store(on, { [`tenure-1:${ROOT}`]: [1_800_000] })
+  on('agent.list', () => ({ value: [] }))
+
+  await startIn($, on)
+
+  expect(await drawn($)).toBe(picture([1_800_000]))
+  expect(picture([1_800_000]) === picture([])).toBe(false)
+})
+
+test('tenure is stored per project', async ($, on) => {
+  mock.clock(on)
+  mock.store(on, { 'tenure-1:/projects/b': [1_800_000] })
+  on('agent.list', () => ({ value: [] }))
+
+  await startIn($, on)
+
+  expect(await drawn($)).toBe(picture([]))
+})
+
+for (const [who, agents, expected] of [['a working agent', [agent('running')], 2], ['no agent', [], 0]] as const) {
+  test(`tenure is flushed to the store once a minute, and not when unchanged: ${who}`, async ($, on) => {
+    const clock = mock.clock(on)
+    const writes: unknown[] = []
+    on('store.set', { key: `tenure-1:${ROOT}` }, (_, e, next) => { writes.push(e.value); return next(e) })
+    mock.store(on)
+    on('agent.list', () => ({ value: [...agents] }))
+
+    await startIn($, on)
+    await clock.advance(120_000)
+
+    expect(writes.length).toBe(expected)
+    // the tick and the flush both fire on the minute: either order is fine
+    if (expected) {
+      const [[first], [second]] = writes as [[number], [number]]
+      expect(second).toBeGreaterThan(first)
+    }
+  })
+}
+
+test('a rejected store write does not stop the office', async ($, on) => {
+  const clock = mock.clock(on)
+  let denied = 0
+  on('store.set', { key: `tenure-1:${ROOT}` }, () => { denied++; return { deny: 'store locked' } })
+  mock.store(on)
+  on('agent.list', () => ({ value: [agent('running')] }))
+
+  await startIn($, on)
+  await clock.advance(60_000)
+  const before = await drawn($)
+  await clock.advance(500)
+
+  expect(denied).toBe(1)
+  expect(before === (await drawn($))).toBe(false)
 })

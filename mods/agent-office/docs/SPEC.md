@@ -65,6 +65,15 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   (`[2 min, 10 min, 30 min]`) shows its first k+1 items, in the order desk,
   wall, floor, whether or not a worker sits there. A desk under `EARN_MS[0]`
   is bare.
+- **R17 Persistence.** Tenure is kept in `$.store` under
+  `tenure-1:<project root>`, an array of ms by desk index. At `session.start`
+  it is loaded and merged with the in-session tenure by per-desk maximum.
+  While the session runs it is flushed every `FLUSH_MS` (60 s), only when
+  changed, using `ifVersion` and the same merge, so concurrent sessions never
+  clobber each other; overlapping work counts once. A missing or corrupt value
+  reads as no tenure and a bad entry as 0; a failed read or write leaves the
+  office running. At most `FLUSH_MS` of tenure is lost if a session ends
+  abruptly.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -97,6 +106,8 @@ export type Tenure = readonly number[]                                   // work
 export const EARN_MS = [120_000, 600_000, 1_800_000] as const            // 2, 10, 30 min
 export function accrue(t: Tenure, desks: Desks, ms: number): Tenure      // R15
 export function itemsEarned(ms: number): 0 | 1 | 2 | 3                   // R16
+export function parseTenure(v: unknown): Tenure                          // R17
+export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
@@ -110,7 +121,8 @@ export function legend(desks: Desks): LegendLine[]                       // R10
 
 ## Adapter (`hooks/register.tsx`)
 
-Subscribes `session.start` (register `/office`, start the R12 timer),
+Subscribes `session.start` (register `/office`, load tenure (R17), start the
+R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13). One atom: `office: { desks, frame, tenure }`
 declared in `types/index.d.ts`. No rules in the adapter.

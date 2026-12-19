@@ -3,8 +3,9 @@
 Watch the agents of a Claude Code session at work. Each active subagent or
 teammate gets a cubicle in a small pixel-art office: typing when it runs, a
 `!` over its head when it waits, leaning back when idle. It leaves when it
-finishes. Each cubicle earns decor as agents work there, and keeps it. A
-legend under the picture names each desk's agent and its task.
+finishes. Each cubicle earns decor as agents work there, and keeps it, per
+project, across restarts. A legend under the picture names each desk's agent
+and its task.
 
 Open the pane with `/office`; it also opens by itself when an agent starts.
 The picture needs a terminal that draws inline images; elsewhere its alt
