@@ -3,6 +3,8 @@ import type { Activity, Worker } from '../hooks/domain/worker'
 import type { Canvas } from '../hooks/domain/canvas'
 import { CUBICLE, DESKS_PER_ROW, drawOffice } from '../hooks/domain/office'
 import { COLOURS, PALETTE, SHIRTS } from '../hooks/domain/sprites'
+import { decorate } from '../hooks/domain/decor'
+import { EARN_MS } from '../hooks/domain/tenure'
 
 const w = (activity: Activity): Worker => ({ id: 'a', label: 'Explore', task: 't', activity })
 const same = (a: Canvas, b: Canvas) => a.rgba.every((v, i) => v === b.rgba[i])
@@ -73,16 +75,36 @@ test('R9 working: coffee steams, swaying between frames; idle coffee does not', 
   expect(colours(drawOffice([null], 0), 0).has(COLOURS.steam)).toBe(false)
 })
 
-test('R14 agents decorate their cubicles differently; decor does not animate', () => {
-  const as = (id: string): Worker => ({ ...w('idle'), id })
-  const looks = new Set(Array.from({ length: 12 }, (_, i) => drawOffice([as(`agent-${i}`)], 0).rgba.join()))
+test('R14 cubicles decorate differently; decor does not animate', () => {
+  const desks = Array.from({ length: 12 }, () => null)
+  const c = drawOffice(desks, 0, desks.map(() => EARN_MS[2]))
+  const looks = new Set(desks.map((_, i) => [...colours(c, i)].sort().join()))
   expect(looks.size).toBeGreaterThan(1)
-  expect(same(drawOffice([as('agent-3')], 0), drawOffice([as('agent-3')], 1))).toBe(true)
+  const idle = (id: string): Worker => ({ ...w('idle'), id })
+  expect(same(drawOffice([idle('a')], 0, [EARN_MS[2]]), drawOffice([idle('a')], 1, [EARN_MS[2]]))).toBe(true)
+  expect(same(drawOffice([idle('a')], 0, [EARN_MS[2]]), drawOffice([idle('b')], 0, [EARN_MS[2]]))).toBe(true)
 })
 
-test('R14 an empty desk is bare: no plant, no coffee, no wall or floor decor', () => {
+test('R16 a cubicle shows its earned decor, empty or not; an empty one has no mug', () => {
+  for (let i = 0; i < 8; i++) for (const worker of [null, w('idle')]) {
+    const desks = Array.from({ length: 8 }, (_, j) => (j === i ? worker : null))
+    const at = (ms: number) => drawOffice(desks, 0, desks.map((_, j) => (j === i ? ms : 0)))
+    const d = decorate(`desk-${i}`)
+    expect(same(at(EARN_MS[0] - 1), at(0))).toBe(true)
+    expect(same(at(EARN_MS[0]), at(0))).toBe(false)
+    expect(same(at(EARN_MS[1]), at(EARN_MS[0]))).toBe(d.wall === 'none')
+    expect(same(at(EARN_MS[2]), at(EARN_MS[1]))).toBe(d.floor === 'none')
+    expect(colours(at(EARN_MS[2]), i).has(PALETTE.u!)).toBe(worker !== null)
+  }
+})
+
+test('R16 a never-worked desk is bare', () => {
+  for (const worker of [null, w('idle')]) {
+    const c = drawOffice([worker], 0, [EARN_MS[0] - 1])
+    for (const item of ['P', 'p', 'o', 'C', 'c', 'y', 'Y', 'b', 'n', 't', 'F', 'f', 'k', 'X', 'Q', 'q']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
+  }
   const c = drawOffice([null], 0)
-  for (const item of ['P', 'p', 'o', 'u', 'r', 'C', 'c', 'y', 'Y', 'b', 'n', 't', 'F', 'f']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
+  for (const item of ['u', 'r']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
   expect(c.pixel(26, 1)).toBe(COLOURS.wall)
   for (let y = 18; y < 31; y++) for (let x = 24; x < 31; x++)
     expect([COLOURS.carpet, COLOURS.carpetDot].includes(c.pixel(x, y))).toBe(true)

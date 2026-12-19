@@ -15,3 +15,9 @@ test('R14 decor is drawn from the catalog, and every slot varies across agents',
     expect(seen.size).toBe(catalog.length)
   }
 })
+
+test('R14 neighbouring desk keys do not repeat their decor every few desks', () => {
+  const desks = Array.from({ length: 8 }, (_, i) => decorate(`desk-${i}`))
+  expect(desks[0]).not.toEqual(desks[5])
+  expect(new Set(desks.map(d => JSON.stringify(d))).size).toBeGreaterThanOrEqual(6)
+})

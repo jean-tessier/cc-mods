@@ -1,5 +1,6 @@
 import type { AgentInfo } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+import { drawOffice } from '../hooks/domain/office'
 
 const PANE = {
   plugin: 'agent-office',
@@ -138,4 +139,24 @@ test('a denied spawn started nothing, so the pane stays closed', async ($, on) =
 
   expect(result.deny).toBe('no')
   expect(opened).toEqual([])
+})
+
+test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('running')] }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(120_000)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string } | undefined
+  await ui.unmount()
+
+  const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, null, null, null]
+  const frame = 120_000 / 500 // ticks in 2 min at TICK_MS; only frame % 2 matters
+  const picture = (tenure: number[]) => (drawOffice(desks, frame, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
+  expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
+  expect(source?.rgba === picture([])).toBe(false)
 })
