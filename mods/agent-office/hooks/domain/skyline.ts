@@ -2,16 +2,17 @@ import type { Canvas } from './canvas'
 import { COLOURS } from './sprites'
 
 // R22: the city across the street, [x, width, height] in window pixels,
-// standing on the sill row. Heights stay low so the sun and moon have sky.
+// standing on the sill row. Heights stay low so the sun and moon have sky, and
+// x 2..6 and 121..125 stay open so they rise and set in view.
 export type Building = readonly [x: number, width: number, height: number]
 
 const GROUND = 21 // the sill row of the 24 px window
 
 export const SKYLINE: readonly Building[] = [
-  [2, 9, 6], [11, 7, 9], [18, 11, 5],
+  [7, 4, 6], [11, 7, 9], [18, 11, 5],
   [33, 8, 10], [41, 12, 7], [53, 6, 4],
   [64, 10, 8], [74, 7, 10], [81, 13, 6],
-  [98, 9, 9], [107, 11, 5], [118, 8, 7],
+  [98, 9, 9], [107, 11, 5], [118, 3, 7],
 ]
 
 // R22: a facade's windows, every other pixel, one pixel in from the walls and roof.

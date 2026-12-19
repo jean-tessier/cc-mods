@@ -122,7 +122,9 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R22 Skyline.** A fixed city skyline (`SKYLINE`, buildings `[x, width,
   height]`) stands on the sill inside the window: in front of the sky, behind
   the frame. Building tops stay in the lower part of the band, so at least
-  `WINDOW_H / 3` rows of sky show above the tallest. Silhouettes are
+  `WINDOW_H / 3` rows of sky show above the tallest. The horizon is clear at
+  both ends (x 2..6 and 121..125), so the sun and moon are seen whole as they
+  rise and set (R21). Silhouettes are
   `COLOURS.daySkyline` by day and the darker `nightSkyline` by night; their
   facades show a grid of unlit windows (`COLOURS.unlitWindow`), every other
   pixel, one pixel in from the walls and roof, listed by `windowCells`.
