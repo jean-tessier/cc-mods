@@ -1,7 +1,7 @@
 import { Canvas } from './canvas'
 import type { Desks } from './seating'
 import type { Worker } from './worker'
-import { decorate, type Decor } from './decor'
+import { decorate } from './decor'
 import { BUBBLE, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
 
 export const CUBICLE = 32
@@ -48,12 +48,14 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   }
   stamp(c, KEYBOARD, x + 13, y + 12, {})
   stamp(c, MOUSE, x + 24, y + 12, {})
-  const decor: Decor = worker ? decorate(worker.id) : { desk: 'plant', wall: 'none', floor: 'none' }
-  stamp(c, DECOR[decor.desk], x + 5, y + 4, {})
-  if (decor.wall !== 'none') stamp(c, DECOR[decor.wall], x + 25, y, {})
-  const floor = decor.floor === 'none' ? [] : DECOR[decor.floor]
-  stamp(c, floor, x + 24, y + 31 - floor.length, {})
-  stamp(c, MUG, x + 26, y + 9, {})
+  if (worker) { // an empty cubicle stays bare
+    const decor = decorate(worker.id)
+    stamp(c, DECOR[decor.desk], x + 5, y + 4, {})
+    if (decor.wall !== 'none') stamp(c, DECOR[decor.wall], x + 25, y, {})
+    const floor = decor.floor === 'none' ? [] : DECOR[decor.floor]
+    stamp(c, floor, x + 24, y + 31 - floor.length, {})
+    stamp(c, MUG, x + 26, y + 9, {})
+  }
   if (activity === 'working') stamp(c, STEAM[frame % 2]!, x + 26, y + 6, { s: k.steam }) // hot coffee for the busy
 
   if (worker?.activity === 'working') stamp(c, TYPING[frame % 2]!, x + 12, y + 13, { S: shirt })

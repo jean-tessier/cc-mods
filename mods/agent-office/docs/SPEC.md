@@ -56,7 +56,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   desk item (`DESK_DECOR`), one wall item and one floor item (`WALL_DECOR`,
   `FLOOR_DECOR`, each may be `none`). The pick hashes the id, so it looks
   random, varies across agents, and never changes for the same agent or
-  between frames. An empty desk has only a plant.
+  between frames. An empty desk is bare: no decor and no
+  coffee mug.
 
 ## Contract (domain, pure TypeScript, no `$`)
 

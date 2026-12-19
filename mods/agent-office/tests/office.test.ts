@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
 import type { Canvas } from '../hooks/domain/canvas'
 import { CUBICLE, DESKS_PER_ROW, drawOffice } from '../hooks/domain/office'
-import { COLOURS, SHIRTS } from '../hooks/domain/sprites'
+import { COLOURS, PALETTE, SHIRTS } from '../hooks/domain/sprites'
 
 const w = (activity: Activity): Worker => ({ id: 'a', label: 'Explore', task: 't', activity })
 const same = (a: Canvas, b: Canvas) => a.rgba.every((v, i) => v === b.rgba[i])
@@ -80,8 +80,9 @@ test('R14 agents decorate their cubicles differently; decor does not animate', (
   expect(same(drawOffice([as('agent-3')], 0), drawOffice([as('agent-3')], 1))).toBe(true)
 })
 
-test('R14 an empty desk has only a plant: no wall or floor decor', () => {
+test('R14 an empty desk is bare: no plant, no coffee, no wall or floor decor', () => {
   const c = drawOffice([null], 0)
+  for (const item of ['P', 'p', 'o', 'u', 'r']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
   expect(c.pixel(26, 1)).toBe(COLOURS.wall)
   for (let y = 18; y < 31; y++) for (let x = 24; x < 31; x++)
     expect([COLOURS.carpet, COLOURS.carpetDot].includes(c.pixel(x, y))).toBe(true)
