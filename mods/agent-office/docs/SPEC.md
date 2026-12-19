@@ -52,8 +52,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   adapter reads `$.agent.list()`, arranges the office and, when something
   visible can change, advances the frame and accrues tenure. Something
   visible can change when a worker is `working` or `waiting`, or the desks
-  changed: a worker arrived, left, or changed label, task or activity.
-  Otherwise it writes no state. Idle workers, empty desks and a napping cat
+  changed: a worker arrived, left, or changed label, task or activity, or
+  the desk count changed. Otherwise it writes no state. Idle workers, empty desks and a napping cat
   look the same on every frame (R9, R18) and earn no tenure (R15), so an
   office with no working or waiting worker is not redrawn.
 - **R13 Drawing.** The pane draws the picture as one `Image` sized to the
