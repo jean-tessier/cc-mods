@@ -165,11 +165,11 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
 const ROOT = '/projects/a'
 const EMPTY = [null, null, null, null]
 const picture = (tenure: number[]) => (drawOffice(EMPTY, 0, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
-const startIn = async (...[$, on]: Parameters<TestBody>) => {
+const startIn = async (root: string, ...[$, on]: Parameters<TestBody>) => {
   on('command.register', () => ({ value: { command: 'office' } }))
-  on('session.root', () => ({ value: ROOT }))
+  on('session.root', () => ({ value: root }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd: root, surface: 'desktop', isInteractive: true })
 }
 const drawn = async ($: Parameters<TestBody>[0]) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
@@ -183,7 +183,7 @@ test('a stored tenure decorates the office after a restart', async ($, on) => {
   mock.store(on, { [`tenure-1:${ROOT}`]: [1_800_000] })
   on('agent.list', () => ({ value: [] }))
 
-  await startIn($, on)
+  await startIn(ROOT, $, on)
 
   expect(await drawn($)).toBe(picture([1_800_000]))
   expect(picture([1_800_000]) === picture([])).toBe(false)
@@ -191,12 +191,12 @@ test('a stored tenure decorates the office after a restart', async ($, on) => {
 
 test('tenure is stored per project', async ($, on) => {
   mock.clock(on)
-  mock.store(on, { 'tenure-1:/projects/b': [1_800_000] })
+  mock.store(on, { 'tenure-1:/projects/a': [120_000], 'tenure-1:/projects/b': [1_800_000] })
   on('agent.list', () => ({ value: [] }))
 
-  await startIn($, on)
+  await startIn('/projects/b', $, on)
 
-  expect(await drawn($)).toBe(picture([]))
+  expect(await drawn($)).toBe(picture([1_800_000]))
 })
 
 for (const [who, agents, expected] of [['a working agent', [agent('running')], 2], ['no agent', [], 0]] as const) {
@@ -207,7 +207,7 @@ for (const [who, agents, expected] of [['a working agent', [agent('running')], 2
     mock.store(on)
     on('agent.list', () => ({ value: [...agents] }))
 
-    await startIn($, on)
+    await startIn(ROOT, $, on)
     await clock.advance(120_000)
 
     expect(writes.length).toBe(expected)
@@ -219,18 +219,52 @@ for (const [who, agents, expected] of [['a working agent', [agent('running')], 2
   })
 }
 
-test('a rejected store write does not stop the office', async ($, on) => {
+test('a rejected store write leaves the office drawing', async ($, on) => {
   const clock = mock.clock(on)
   let denied = 0
   on('store.set', { key: `tenure-1:${ROOT}` }, () => { denied++; return { deny: 'store locked' } })
   mock.store(on)
   on('agent.list', () => ({ value: [agent('running')] }))
 
-  await startIn($, on)
+  await startIn(ROOT, $, on)
   await clock.advance(60_000)
   const before = await drawn($)
   await clock.advance(500)
 
   expect(denied).toBe(1)
   expect(before === (await drawn($))).toBe(false)
+})
+
+test('a flush keeps a higher total another session stored', async ($, on) => {
+  const clock = mock.clock(on)
+  const writes: unknown[] = []
+  on('store.set', { key: `tenure-1:${ROOT}` }, (_, e, next) => { writes.push(e.value); return next(e) })
+  on('store.get', { key: `tenure-1:${ROOT}` }, async (_, e, next) => {
+    const read = await next(e)
+    return e.isVersioned ? { ...read, value: [9_000_000] } : read
+  })
+  mock.store(on)
+  on('agent.list', () => ({ value: [agent('running')] }))
+
+  await startIn(ROOT, $, on)
+  await clock.advance(60_000)
+
+  expect((writes[0] as [number])[0]).toBe(9_000_000)
+})
+
+test('a flush that misses its version is retried, conditioned, at the next one', async ($, on) => {
+  const clock = mock.clock(on)
+  const conditions: unknown[] = []
+  on('store.set', { key: `tenure-1:${ROOT}` }, (_, e, next) => {
+    conditions.push(e.ifVersion)
+    return conditions.length === 1 ? { value: { isSet: false, version: 99 } } : next(e)
+  })
+  mock.store(on, { [`tenure-1:${ROOT}`]: [1_800_000] })
+  on('agent.list', () => ({ value: [] }))
+
+  await startIn(ROOT, $, on)
+  await clock.advance(120_000)
+
+  expect(conditions.length).toBe(2)
+  expect(conditions.map(c => typeof c)).toEqual(['number', 'number'])
 })

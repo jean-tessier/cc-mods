@@ -25,7 +25,7 @@ const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 
 // One timer per environment: a reload runs `register` again in a fresh one.
 let isTicking = false
-let storeKey: string | undefined // read once: a later `/cd` must not move this office's tenure
+let storeKey: string | undefined // read once per load: a /cd mid-session does not move this office's tenure until the mod reloads
 let flushed = '[]'
 
 const keyOf = async ($: EngineInterface) => (storeKey ??= `tenure-1:${await $.session.root()}`)
