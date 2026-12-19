@@ -43,7 +43,9 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   dim. Empty desk: no worker, monitor off. While no worker is `working`, the
   picture is identical across frames except for the `!` bubble.
 - **R10 Legend.** One line per occupied desk, in desk order:
-  `{ color: SHIRTS[i % n], text: "<i+1> <label> · <description>" }`.
+  `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <description>" }`,
+  where `<mark>` is `! ` for a `waiting` worker (it matches the bubble) and
+  empty otherwise. Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
