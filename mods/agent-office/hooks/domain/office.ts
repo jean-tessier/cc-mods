@@ -28,8 +28,8 @@ export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Ca
   const cat = catAt(frame, desks) // last, over the furniture
   const sprite = CAT[cat.pose]
   stamp(c, cat.facing === 'left' ? sprite.map(row => [...row].reverse().join('')) : sprite, cat.x, cat.y, {})
-  if (cat.pose === 'wonder') // over its head, on the wall side, below the workers
-    stamp(c, WONDER_BUBBLE, cat.facing === 'left' ? cat.x : cat.x + CAT_W - WONDER_BUBBLE[0]!.length, cat.y - WONDER_BUBBLE.length, {})
+  if (cat.pose === 'wonder') // beside it, on the room side, 1px away, inside the aisle
+    stamp(c, WONDER_BUBBLE, cat.facing === 'left' ? cat.x + CAT_W + 1 : cat.x - WONDER_BUBBLE[0]!.length - 1, rowsEnd, {})
   return c
 }
 
