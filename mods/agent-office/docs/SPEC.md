@@ -194,8 +194,9 @@ export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 
 // hooks/domain/sky.ts
 export type Arc = { x: number; alt: number }
 export type Sky = { tint: number; sun?: Arc; moon?: Arc }
-export function isDay(minuteOfDay: number): boolean                      // R20: 06:00 up to 18:00
-export function skyAt(minuteOfDay: number): Sky                          // R20, R21
+export type SunTimes = { rise: number; set: number }                    // minutes of day; default 06:00 and 18:00
+export function isDay(minuteOfDay: number, sun?: SunTimes): boolean      // R20: rise up to set
+export function skyAt(minuteOfDay: number, sun?: SunTimes): Sky          // R20, R21
 
 // hooks/domain/window.ts
 export const WINDOW_H = 24
