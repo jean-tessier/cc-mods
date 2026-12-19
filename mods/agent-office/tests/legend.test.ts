@@ -16,3 +16,8 @@ test('R10 one line per occupied desk, numbered by desk, coloured by shirt', () =
 test('R10 empty office has no lines', () => {
   expect(legend([null, null, null, null])).toEqual([])
 })
+
+test('R10 shirt colours wrap past the last shirt: desk 9 takes the first, desk 10 the second', () => {
+  const lines = legend([...Array(8).fill(null), w('Ada', 'a'), w('Bo', 'b')])
+  expect(lines.map(l => l.color)).toEqual([0xe53935, 0x1e88e5])
+})
