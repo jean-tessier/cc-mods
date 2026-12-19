@@ -125,14 +125,16 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `WINDOW_H / 3` rows of sky show above the tallest. The horizon is clear at
   both ends (x 2..6 and 121..125), so the sun and moon are seen whole as they
   rise and set (R21). Silhouettes are
-  `COLOURS.daySkyline` by day and the darker `nightSkyline` by night; their
+  `COLOURS.daySkyline` under the day sky and the darker `nightSkyline` whenever
+  the sky is tinted (R21 dawn or dusk) or night; their
   facades show a grid of unlit windows (`COLOURS.unlitWindow`), every other
   pixel, one pixel in from the walls and roof, listed by `windowCells`.
-- **R23 Lit windows.** At night (as R20 decides it) about 40% of the window
+- **R23 Lit windows.** Whenever the sky's tint (R21) is not the day sky, that
+  is at dawn, dusk or night, about 40% of the window
   cells glow `COLOURS.litWindow`, a warm colour distinct from the sky, skyline
   and wall colours. `isLit(building, cell, minuteOfDay)` hashes the building
   index, cell index and local hour, so the pattern holds for the whole hour and
-  changes with the next. By day no window is lit.
+  changes with the next. Under the day sky no window is lit.
 
 ## Contract (domain, pure TypeScript, no `$`)
 

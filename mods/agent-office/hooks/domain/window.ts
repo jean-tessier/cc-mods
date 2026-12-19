@@ -1,7 +1,7 @@
 import { Canvas } from './canvas'
 import { CUBICLE, DESKS_PER_ROW } from './seating'
 import { drawSkyline } from './skyline'
-import { isDay, skyAt, type Arc } from './sky'
+import { skyAt, type Arc } from './sky'
 import { COLOURS } from './sprites'
 
 export const WINDOW_H = 24
@@ -28,7 +28,7 @@ export function drawWindow(minuteOfDay: number): Canvas {
   c.fill(2, 2, c.width - 4, c.height - 5, sky.tint)
   drawBody(c, sky.sun, COLOURS.sun)
   drawBody(c, sky.moon, COLOURS.moon)
-  drawSkyline(c, isDay(minuteOfDay), minuteOfDay) // R22, R23
+  drawSkyline(c, sky.tint === COLOURS.daySky, minuteOfDay) // R22, R23: the day city only under the day tint
   c.fill(0, c.height - 3, c.width, 1, COLOURS.wallTop) // sill
   c.fill(0, c.height - 1, c.width, 1, COLOURS.wallShadow)
   return c
