@@ -22,9 +22,9 @@ const PANE = {
   },
 } as const
 
-// Only the fields the adapter reads; the engine fills the rest.
-const localMinute = (ms: number) => minuteOfDay(ms, -new Date(ms).getTimezoneOffset())
+const localMinute = (ms: number) => minuteOfDay(ms, new Date(ms).getTimezoneOffset())
 
+// Only the fields the adapter reads; the engine fills the rest.
 const agent = (status: string) =>
   ({ id: 'a1', type: 'Explore', description: 'find files', status, name: 'Ada' }) as AgentInfo
 

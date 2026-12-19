@@ -160,7 +160,7 @@ export function legend(desks: Desks): LegendLine[]                       // R10
 export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
 
 // hooks/domain/clock.ts
-export function minuteOfDay(ms: number, offsetMinutes: number): number   // R20: 0..1439, offset east of UTC
+export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
 
 // hooks/domain/window.ts
 export const WINDOW_H = 24

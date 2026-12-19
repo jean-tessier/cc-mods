@@ -100,7 +100,7 @@ export const register: Register = on => {
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame, tenure } = await read($, office)
     const now = await $.clock.now()
-    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, -new Date(now).getTimezoneOffset())) // the offset read per draw follows DST
+    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, new Date(now).getTimezoneOffset())) // read per draw, so DST is followed
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
 
     return (
