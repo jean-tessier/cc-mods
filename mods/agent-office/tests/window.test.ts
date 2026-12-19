@@ -43,3 +43,18 @@ test('R21 the sun at noon, the moon at midnight: a 5x5 square top centre, the fr
   })
   expect(seen).toEqual([[25, 62, 66, 2, 6, 0, 0], [25, 62, 66, 2, 6, 0, 0]])
 })
+
+test('R21 sunrise, sunset, moonrise and moonset are visible: the horizon is clear at both ends', () => {
+  // N = 25, the whole body: at 06:00 and 18:00 each body sits on the sky floor at
+  // x 2..6 or 121..125, and R22 leaves those columns open, so nothing may hide it.
+  const shown = [6 * 60, 18 * 60].map(minute => {
+    const c = drawWindow(minute)
+    let sun = 0, moon = 0
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      if (c.pixel(x, y) === COLOURS.sun) sun++
+      if (c.pixel(x, y) === COLOURS.moon) moon++
+    }
+    return [sun, moon]
+  })
+  expect(shown).toEqual([[25, 25], [25, 25]])
+})
