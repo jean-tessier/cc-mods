@@ -241,7 +241,7 @@ test('a flush keeps a higher total another session stored', async ($, on) => {
   on('store.set', { key: `tenure-1:${ROOT}` }, (_, e, next) => { writes.push(e.value); return next(e) })
   on('store.get', { key: `tenure-1:${ROOT}` }, async (_, e, next) => {
     const read = await next(e)
-    return e.isVersioned ? { ...read, value: [9_000_000] } : read
+    return e.isVersioned && !read.deny ? { value: [9_000_000], version: read.version } : read
   })
   mock.store(on)
   on('agent.list', () => ({ value: [agent('running')] }))
