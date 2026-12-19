@@ -58,3 +58,9 @@ test('R21 sunrise, sunset, moonrise and moonset are visible: the horizon is clea
   })
   expect(shown).toEqual([[25, 25], [25, 25]])
 })
+
+test('R25 the window draws the sky of the sun it is given: no sun before a late sunrise', () => {
+  const sun = (c: { width: number; height: number; pixel(x: number, y: number): number }) =>
+    Array.from({ length: c.width * c.height }, (_, i) => c.pixel(i % c.width, Math.floor(i / c.width))).includes(COLOURS.sun)
+  expect([sun(drawWindow(8 * 60)), sun(drawWindow(8 * 60, { rise: 492, set: 948 }))]).toEqual([true, false])
+})

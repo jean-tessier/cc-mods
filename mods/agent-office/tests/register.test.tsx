@@ -5,7 +5,7 @@ import { drawOffice } from '../hooks/domain/office'
 import { drawScene } from '../hooks/domain/scene'
 import { minuteOfDay } from '../hooks/domain/clock'
 import { MIN_DESKS, officeHeight } from '../hooks/domain/seating'
-import { WINDOW_H } from '../hooks/domain/window'
+import { drawWindow, WINDOW_H } from '../hooks/domain/window'
 import { COLOURS } from '../hooks/domain/sprites'
 
 const PANE = {
@@ -183,6 +183,33 @@ test('R20 the pane draws the window band above the office', async ($, on) => {
   expect(at(64, WINDOW_H / 2)).toBe(COLOURS.daySky)
   expect(rgba.subarray(source.width * WINDOW_H * 4)).toEqual(drawOffice(EMPTY, 0).rgba)
 })
+
+// The window band the pane drew at local `hh:mm` on Dec 21 2026, under the test's options.
+async function bandAt($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], hh: number, mm = 0) {
+  const utc = Date.UTC(2026, 11, 21, hh, mm)
+  mock.clock(on, { now: utc + new Date(utc).getTimezoneOffset() * 60_000 })
+  on('agent.list', () => ({ value: [] }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string; width: number }
+  await ui.unmount()
+  return (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64(source.rgba).subarray(0, source.width * WINDOW_H * 4)
+}
+
+const hasSun = (band: Uint8Array) => {
+  for (let i = 0; i < band.length; i += 4) if (((band[i]! << 16) | (band[i + 1]! << 8) | band[i + 2]!) === COLOURS.sun) return true
+  return false
+}
+
+test('R25 with latitude 51.5 on Dec 21 at 08:00 local the window shows night/dawn (no sun), and at the default it shows the day sun', { options: { latitude: 51.5 } }, async ($, on) => {
+  expect(hasSun(await bandAt($, on, 8))).toBe(false) // London rises about 08:12 at midwinter
+  expect(hasSun(drawWindow(8 * 60).rgba)).toBe(true)
+})
+
+for (const [hh, mm] of [[8, 0], [16, 30]] as const) {
+  test(`R25 without latitude the window is unchanged: ${hh}:${String(mm).padStart(2, '0')}`, async ($, on) => {
+    expect(await bandAt($, on, hh, mm)).toEqual(drawWindow(hh * 60 + mm).rgba)
+  })
+}
 
 test('a mod loaded mid-session keeps the office refreshing: no session.start, the pane starts the timer', async ($, on) => {
   const clock = mock.clock(on)

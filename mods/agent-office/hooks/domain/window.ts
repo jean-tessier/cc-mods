@@ -1,7 +1,7 @@
 import { Canvas } from './canvas'
 import { CUBICLE, DESKS_PER_ROW } from './seating'
 import { drawSkyline } from './skyline'
-import { skyAt, type Arc } from './sky'
+import { skyAt, type Arc, type SunTimes } from './sky'
 import { COLOURS } from './sprites'
 
 export const WINDOW_H = 24
@@ -20,11 +20,12 @@ function drawBody(c: Canvas, arc: Arc | undefined, rgb: number): void {
 }
 
 // R20: a band of sky in a partition-grey frame, its sill along the bottom.
-export function drawWindow(minuteOfDay: number): Canvas {
+// R25: under the day's sun when given, else the 06:00 to 18:00 one.
+export function drawWindow(minuteOfDay: number, sun?: SunTimes): Canvas {
   const c = new Canvas(WIDTH, WINDOW_H)
   c.fill(0, 0, c.width, c.height, COLOURS.wall)
   c.fill(0, 0, c.width, 1, COLOURS.wallTop)
-  const sky = skyAt(minuteOfDay)
+  const sky = skyAt(minuteOfDay, sun)
   c.fill(2, 2, c.width - 4, c.height - 5, sky.tint)
   drawBody(c, sky.sun, COLOURS.sun)
   drawBody(c, sky.moon, COLOURS.moon)

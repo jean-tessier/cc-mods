@@ -141,13 +141,20 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   −tan φ · tan δ, sunrise 720 − 4H and sunset 720 + 4H minutes (H in degrees),
   rounded. Solar noon is taken as 12:00 clock time, with no longitude,
   equation-of-time, DST or refraction correction, so the clock can be about an
-  hour off the real sun, and real days run a few minutes (more near the poles)
-  longer. The southern hemisphere's seasons are reversed by the latitude's sign.
+  hour off the real sun, and real days run about 7–15 minutes longer at most
+  latitudes, up to about an hour near ±65°. The southern hemisphere's seasons are reversed by the latitude's sign.
   Latitude is clamped to ±65°, so there is no polar day or night: rise and set
   stay strictly inside (30, 1410) and dawn and dusk (R21) never wrap midnight.
   A non-finite latitude counts as none, the equator: 06:00 to 18:00 all year.
   `dayOfYear(ms, minutesWest)` is the local day of the year, 1..366, leap
   years included, turning over at local midnight (offset as R20).
+- **R25 Latitude setting.** The plugin's optional `userConfig` field
+  `latitude` (a number, degrees, north positive) sets the window's sun. Set, each
+  draw takes `sunTimes(latitude, dayOfYear(now, offset))` (R24) and passes it to
+  `drawScene` and `drawWindow`, so the sun, moon, tints (R21) and lit windows
+  (R23) follow that latitude's season. Unset, no sun is passed and the window is
+  pixel for pixel the 06:00 to 18:00 one. The latitude is never looked up
+  (no geolocation, no guess from the timezone): only the person sets it.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -220,7 +227,7 @@ export function sunTimes(latitudeDeg: number, dayOfYear: number): SunTimes // R2
 // hooks/domain/window.ts
 export const WINDOW_H = 24
 export function bodyAt(arc: Arc): [number, number]                     // R21: top-left of the 5x5 body, inside the sky
-export function drawWindow(minuteOfDay: number): Canvas                  // R20, R21, R22, R23
+export function drawWindow(minuteOfDay: number, sun?: SunTimes): Canvas  // R20-R23, R25: sun passed to skyAt
 
 // hooks/domain/skyline.ts
 export type Building = readonly [x: number, width: number, height: number]
@@ -230,7 +237,7 @@ export function isLit(building: number, cell: number, minuteOfDay: number): bool
 export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
-export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number): Canvas // R7, R20
+export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
@@ -242,7 +249,8 @@ Subscribes `session.start` (register `/office`, load tenure (R17), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
-local offset for R20; the timer reads them too, for R12). One atom: `office: { desks, frame, tenure, minute }` (shape `office-3`)
+local offset for R20; the timer reads them too, for R12; with `options.latitude`
+set it passes R24's sun for the local day, R25). One atom: `office: { desks, frame, tenure, minute }` (shape `office-3`)
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)
