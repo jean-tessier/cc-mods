@@ -82,7 +82,7 @@ test('R14 agents decorate their cubicles differently; decor does not animate', (
 
 test('R14 an empty desk is bare: no plant, no coffee, no wall or floor decor', () => {
   const c = drawOffice([null], 0)
-  for (const item of ['P', 'p', 'o', 'u', 'r']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
+  for (const item of ['P', 'p', 'o', 'u', 'r', 'C', 'c', 'y', 'Y', 'b', 'n', 't', 'F', 'f']) expect(colours(c, 0).has(PALETTE[item]!)).toBe(false)
   expect(c.pixel(26, 1)).toBe(COLOURS.wall)
   for (let y = 18; y < 31; y++) for (let x = 24; x < 31; x++)
     expect([COLOURS.carpet, COLOURS.carpetDot].includes(c.pixel(x, y))).toBe(true)
