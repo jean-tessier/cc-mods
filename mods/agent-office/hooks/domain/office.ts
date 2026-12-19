@@ -1,15 +1,16 @@
 import { Canvas } from './canvas'
+import { CUBICLE, DESKS_PER_ROW } from './seating'
 import type { Desks } from './seating'
+import { catAt } from './cat'
 import type { Worker } from './worker'
 import { decorate } from './decor'
 import { itemsEarned } from './tenure'
 import type { Tenure } from './tenure'
-import { BUBBLE, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
+import { BUBBLE, CAT, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
 
-export const CUBICLE = 32
-export const DESKS_PER_ROW = 4
+export { CUBICLE, DESKS_PER_ROW }
 
-// R7-R9, R14, R16
+// R7-R9, R14, R16, R18
 export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Canvas {
   const c = new Canvas(DESKS_PER_ROW * CUBICLE, Math.ceil(desks.length / DESKS_PER_ROW) * CUBICLE)
   c.fill(0, 0, c.width, c.height, COLOURS.carpet) // slots past the last desk are bare floor
@@ -22,6 +23,9 @@ export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Ca
     c.fill(c.width - 2, y, 1, CUBICLE, COLOURS.wallShadow)
     c.fill(c.width - 2, y, 2, 1, COLOURS.wallTop)
   }
+  const cat = catAt(frame, desks) // last, over the furniture
+  const sprite = CAT[cat.pose]
+  stamp(c, cat.facing === 'left' ? sprite.map(row => [...row].reverse().join('')) : sprite, cat.x, cat.y, {})
   return c
 }
 

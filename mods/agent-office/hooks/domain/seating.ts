@@ -2,6 +2,8 @@ import type { Worker } from './worker'
 
 export type Desks = readonly (Worker | null)[]
 export const MIN_DESKS = 4
+export const CUBICLE = 32
+export const DESKS_PER_ROW = 4
 
 // R3-R6
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks {
