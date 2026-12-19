@@ -7,5 +7,5 @@ export type LegendLine = { color: number; text: string }
 export function legend(desks: Desks): LegendLine[] {
   return desks.flatMap((w, i) =>
     // ponytail: SHIRTS is non-empty by contract (R8), hence the `!`
-    w ? [{ color: SHIRTS[i % SHIRTS.length]!, text: `${i + 1} ${w.label} · ${w.task}` }] : [])
+    w ? [{ color: SHIRTS[i % SHIRTS.length]!, text: `${i + 1} ${w.activity === 'waiting' ? '! ' : ''}${w.label} · ${w.task}` }] : [])
 }
