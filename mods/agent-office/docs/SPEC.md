@@ -117,6 +117,12 @@ export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
 export function legend(desks: Desks): LegendLine[]                       // R10
+
+// hooks/domain/refresh.ts
+export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
+
+// hooks/domain/picture.ts
+export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
 ```
 
 ## Adapter (`hooks/register.tsx`)

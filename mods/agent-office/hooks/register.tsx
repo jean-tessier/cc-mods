@@ -8,6 +8,8 @@ import { arrange, MIN_DESKS } from './domain/seating'
 import { drawOffice } from './domain/office'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
+import { needsRedraw } from './domain/refresh'
+import { fitPicture } from './domain/picture'
 
 const PANE = 'agent-office'
 const TITLE = 'Agent office'
@@ -58,8 +60,7 @@ function startTicking($: EngineInterface) {
       .filter((w: Worker | undefined): w is Worker => w !== undefined)
     const prev = await read($, office)
     const desks = arrange(prev.desks, workers)
-    const isChanged = desks.length !== prev.desks.length || desks.some((d, i) => d !== prev.desks[i])
-    if (workers.length > 0 || isChanged) await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
+    if (needsRedraw(prev.desks, desks)) await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
   })
   $.clock.every(FLUSH_MS, () => flushTenure($))
 }
@@ -98,8 +99,7 @@ export const register: Register = on => {
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame, tenure } = await read($, office)
     const canvas = drawOffice(desks, frame, tenure)
-    const columns = Math.min(255, Math.max(1, e.props.bodyColumns))
-    const rows = Math.min(255, Math.max(1, Math.round((columns * canvas.height) / canvas.width / 2)))
+    const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
 
     return (
       <Box flexDirection="column">
