@@ -41,3 +41,9 @@ test('R23 the city is dark and lit whenever the sky is tinted: dawn and dusk sho
   expect([5 * 60 + 45, 6 * 60 + 15, 17 * 60 + 45].map(m => drawWindow(m)).map(c => [c.pixel(x, 21 - h), count(c, COLOURS.litWindow) > 0]))
     .toEqual([[COLOURS.nightSkyline, true], [COLOURS.nightSkyline, true], [COLOURS.nightSkyline, true]])
 })
+
+test('R23 lamps stand out from the dawn and dusk sky: litWindow is at least 40 apart in RGB from dawnSky and duskSky', () => {
+  const rgb = (k: number) => [k >> 16, (k >> 8) & 255, k & 255]
+  const apart = (a: number, b: number) => Math.round(Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!)))
+  expect(Math.min(apart(COLOURS.litWindow, COLOURS.dawnSky), apart(COLOURS.litWindow, COLOURS.duskSky))).toBeGreaterThanOrEqual(40)
+})

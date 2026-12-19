@@ -16,7 +16,7 @@ export const COLOURS = {
   steam: 0xdce6ee,
   daySky: 0x7ec4ec, nightSky: 0x141c3a, dawnSky: 0xe8a66a, duskSky: 0xc2607a,
   sun: 0xffe14d, moon: 0xf3efd9,
-  daySkyline: 0x5b6b80, nightSkyline: 0x262c40, unlitWindow: 0x1a1d26, litWindow: 0xf4b860,
+  daySkyline: 0x5b6b80, nightSkyline: 0x262c40, unlitWindow: 0x1a1d26, litWindow: 0xffd27a,
   cat: 0xd9823b, catStripe: 0xa85a24, wonder: 0xeadfc8,
   bezel: 0xd5dae0, bezelDark: 0x8c949e, keyboard: 0x3a3f48, keys: 0xc4cad2, mouse: 0xeef1f4,
 }
