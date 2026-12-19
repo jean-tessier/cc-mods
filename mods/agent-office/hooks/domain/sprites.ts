@@ -15,6 +15,7 @@ export const COLOURS = {
   screenOff: 0x16181d, screenDim: 0x23364c, screenLit: 0x2d6fb4, screenText: 0xa8dcff,
   steam: 0xdce6ee,
   daySky: 0x7ec4ec, nightSky: 0x141c3a,
+  daySkyline: 0x5b6b80, nightSkyline: 0x262c40, unlitWindow: 0x1a1d26,
   cat: 0xd9823b, catStripe: 0xa85a24, wonder: 0xeadfc8,
   bezel: 0xd5dae0, bezelDark: 0x8c949e, keyboard: 0x3a3f48, keys: 0xc4cad2, mouse: 0xeef1f4,
 }

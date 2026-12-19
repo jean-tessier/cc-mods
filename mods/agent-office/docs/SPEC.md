@@ -105,6 +105,13 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   (`COLOURS.nightSky`) otherwise; both distinct from the wall greys. The
   adapter reads `$.clock.now()` and the host's UTC offset each time it draws,
   so a DST change is picked up; the domain takes only the minute of the day.
+- **R22 Skyline.** A fixed city skyline (`SKYLINE`, buildings `[x, width,
+  height]`) stands on the sill inside the window: in front of the sky, behind
+  the frame. Building tops stay in the lower part of the band, so at least
+  `WINDOW_H / 3` rows of sky show above the tallest. Silhouettes are
+  `COLOURS.daySkyline` by day and the darker `nightSkyline` by night; their
+  facades show a grid of unlit windows (`COLOURS.unlitWindow`), every other
+  pixel, one pixel in from the walls and roof, listed by `windowCells`.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -164,7 +171,13 @@ export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 
 
 // hooks/domain/window.ts
 export const WINDOW_H = 24
-export function drawWindow(minuteOfDay: number): Canvas                  // R20
+export function drawWindow(minuteOfDay: number): Canvas                  // R20, R22
+
+// hooks/domain/skyline.ts
+export type Building = readonly [x: number, width: number, height: number]
+export const SKYLINE: readonly Building[]                                // R22
+export function windowCells(b: Building): [number, number][]             // R22: facade window pixels
+export function drawSkyline(c: Canvas, day: boolean): void               // R22
 
 // hooks/domain/scene.ts
 export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number): Canvas // R7, R20
