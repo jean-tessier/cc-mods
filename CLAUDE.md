@@ -74,11 +74,12 @@ done, required evidence) and delegates them to the studio.
 | Recon | `Explore` | Read-only sweep of the mod, its tests, and the engine `claude-code.d.ts` |
 | Lead / Plan | `Plan` | Slice into PR-sized behaviours, each with its acceptance test named |
 | Build | `general-purpose` | One slice: red, green, refactor, `scripts/check.sh <mod>` |
-| Review | `general-purpose` | Fresh, never the builder; checks the Reviewer list above |
-| Over-engineering | `general-purpose` + `ponytail-review` | What to delete from the diff |
+| Review | `general-purpose` | Fresh, never the builder; applies the Reviewer checks in **Roles** |
+| Over-engineering | `general-purpose` + `ponytail:ponytail-review` | What to delete from the diff |
 | UX / visual | `general-purpose` | Panes, bands, sprites in a real session |
 | Docs | `general-purpose` | Mod `README.md` and `docs/SPEC.md` match behaviour |
-| DDD | `general-purpose` + `ddd-codebase-review` | Domain purity, context boundaries |
+| DDD | `general-purpose` + `ddd-codebase-review:ddd-codebase-review` | Domain purity, context boundaries |
+
 - Every builder runs in its own worktree (`isolation: "worktree"`).
 - Show the Lead's slice plan to the principal before building when the request
   scaffolds a new mod or spans more than one PR.
@@ -86,33 +87,31 @@ done, required evidence) and delegates them to the studio.
 ### Validation bar (required in every Build handoff)
 - `scripts/check.sh <mod>`: full output, green.
 - Red run: the new test's failing output before the fix, failing for the right reason.
-- Size: `git diff --numstat main...HEAD` ≤ 400 lines (aim ~200), one mod touched.
+- Size: CI's gate, run locally: `git diff --numstat origin/main...HEAD | awk '{s+=$1+$2} END {print s+0}'` ≤ 400 (aim ~200), and `git diff --name-only origin/main...HEAD | awk -F/ '$1=="mods"{print $2}' | sort -u | wc -l` ≤ 1.
 - Exercised for real: `claude --plugin-dir mods/<name>`, with a screenshot or
   captured output for UI.
-- Test-first for every behaviour. Refactors change no tests and stay green.
-- One independent reviewer on every PR, plus the relevant specialist
-  (UX for UI, DDD for `hooks/domain/` changes).
+- Test-first for every behaviour. Refactors change no behaviour and stay green.
+- One independent reviewer on every PR. Call a specialist (Over-engineering, UX, Docs, DDD) when the slice touches its area.
 - Not done if any check is red: `check.sh`, the size or mod gate, or an open
   review blocker.
 - Handoff contract: Done / Changed / Evidence (commands + real results) / Not verified / Risks.
 
 ### Gates and accountability
-1. Each lead validates its own work. A handoff without evidence is rejected automatically.
+1. Each team's agent validates its own work. A handoff without evidence is rejected automatically.
 2. The Chief of Staff spot-checks the evidence by having a fresh agent re-run
    `scripts/check.sh <mod>` before accepting it.
 3. Independent review per the rule above. Blocking findings go back to Build, then
    re-review.
-- A lead that fails 2 gates on one assignment is replaced by a fresh lead, briefed
-  with the prior failures. Escalate to the principal if the replacement also fails a gate.
-- Append every failed gate to `docs/memory/gate-failures.md`
+- An agent (of any team) that fails 2 gates on one assignment is replaced by a fresh agent of that team, briefed with the prior failures. Escalate to the principal if the replacement also fails a gate.
+- Have an agent append every failed gate to `docs/memory/gate-failures.md`
   (date, mod, slice, team, gate, what failed).
 - Never present unvalidated work as done. State plainly what is not verified.
 
 ### Communication
 - Updates: one line per milestone (slice planned, PR-ready, PR opened, merged).
 - Final report: outcome, evidence, risks, not verified. Keep it short.
-- Git: branch `feat/<mod>-<slug>` / `fix/<mod>-<slug>`; Conventional Commits
-  (`feat(<mod>): ...`); no AI or Co-authored-by trailer; version bumps are their
+- Git: branch `feat/<mod>-<slug>` / `fix/<mod>-<slug>` / `chore/repo-<slug>`; Conventional Commits
+  (`feat(<mod>): ...`, `chore(repo): ...`); no AI or Co-authored-by trailer; version bumps are their
   own `chore(<mod>): bump version to X.Y.Z` PR on `chore/<mod>-X.Y.Z`.
 
 ### Always / never
