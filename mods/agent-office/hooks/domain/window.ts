@@ -28,7 +28,7 @@ export function drawWindow(minuteOfDay: number): Canvas {
   c.fill(2, 2, c.width - 4, c.height - 5, sky.tint)
   drawBody(c, sky.sun, COLOURS.sun)
   drawBody(c, sky.moon, COLOURS.moon)
-  drawSkyline(c, isDay(minuteOfDay)) // R22
+  drawSkyline(c, isDay(minuteOfDay), minuteOfDay) // R22, R23
   c.fill(0, c.height - 3, c.width, 1, COLOURS.wallTop) // sill
   c.fill(0, c.height - 1, c.width, 1, COLOURS.wallShadow)
   return c

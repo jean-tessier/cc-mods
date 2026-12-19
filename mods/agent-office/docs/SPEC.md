@@ -126,6 +126,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `COLOURS.daySkyline` by day and the darker `nightSkyline` by night; their
   facades show a grid of unlit windows (`COLOURS.unlitWindow`), every other
   pixel, one pixel in from the walls and roof, listed by `windowCells`.
+- **R23 Lit windows.** At night (as R20 decides it) about 40% of the window
+  cells glow `COLOURS.litWindow`, a warm colour distinct from the sky, skyline
+  and wall colours. `isLit(building, cell, minuteOfDay)` hashes the building
+  index, cell index and local hour, so the pattern holds for the whole hour and
+  changes with the next. By day no window is lit.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -193,13 +198,14 @@ export function skyAt(minuteOfDay: number): Sky                          // R20,
 // hooks/domain/window.ts
 export const WINDOW_H = 24
 export function bodyAt(arc: Arc): [number, number]                     // R21: top-left of the 5x5 body, inside the sky
-export function drawWindow(minuteOfDay: number): Canvas                  // R20, R21, R22
+export function drawWindow(minuteOfDay: number): Canvas                  // R20, R21, R22, R23
 
 // hooks/domain/skyline.ts
 export type Building = readonly [x: number, width: number, height: number]
 export const SKYLINE: readonly Building[]                                // R22
 export function windowCells(b: Building): [number, number][]             // R22: facade window pixels
-export function drawSkyline(c: Canvas, day: boolean): void               // R22
+export function isLit(building: number, cell: number, minuteOfDay: number): boolean // R23: same all hour
+export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
 export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number): Canvas // R7, R20

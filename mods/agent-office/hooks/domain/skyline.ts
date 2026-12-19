@@ -22,10 +22,22 @@ export function windowCells([x, w, h]: Building): [number, number][] {
   return cells
 }
 
-export function drawSkyline(c: Canvas, day: boolean): void {
-  for (const b of SKYLINE) {
+// R23: about 40% of windows are lit at night, a hash of (building, cell, hour),
+// so the pattern holds for the hour and changes on the next.
+export function isLit(building: number, cell: number, minuteOfDay: number): boolean {
+  const key = `${building}:${cell}:${Math.floor(minuteOfDay / 60)}`
+  let h = 0x811c9dc5 // FNV-1a, as decor.ts
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0 // murmur3 final mix
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0
+  return ((h ^ (h >>> 16)) >>> 0) % 5 < 2
+}
+
+export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void {
+  SKYLINE.forEach((b, bi) => {
     const [x, w, h] = b
     c.fill(x, GROUND - h, w, h, day ? COLOURS.daySkyline : COLOURS.nightSkyline)
-    for (const [cx, cy] of windowCells(b)) c.fill(cx, cy, 1, 1, COLOURS.unlitWindow)
-  }
+    windowCells(b).forEach(([cx, cy], ci) =>
+      c.fill(cx, cy, 1, 1, !day && isLit(bi, ci, minuteOfDay) ? COLOURS.litWindow : COLOURS.unlitWindow))
+  })
 }
