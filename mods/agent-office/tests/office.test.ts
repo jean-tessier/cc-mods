@@ -88,7 +88,8 @@ test('R14 cubicles decorate differently; decor does not animate', () => {
 test('R16 a cubicle shows its earned decor, empty or not; an empty one has no mug', () => {
   for (let i = 0; i < 8; i++) for (const worker of [null, w('idle')]) {
     const desks = Array.from({ length: 8 }, (_, j) => (j === i ? worker : null))
-    const at = (ms: number) => drawOffice(desks, 0, desks.map((_, j) => (j === i ? ms : 0)))
+    const drawn = new Map<number, Canvas>() // each tenure is drawn once, then compared twice
+    const at = (ms: number) => drawn.get(ms) ?? drawn.set(ms, drawOffice(desks, 0, desks.map((_, j) => (j === i ? ms : 0)))).get(ms)!
     const d = decorate(`desk-${i}`)
     expect(same(at(EARN_MS[0] - 1), at(0))).toBe(true)
     expect(same(at(EARN_MS[0]), at(0))).toBe(false)

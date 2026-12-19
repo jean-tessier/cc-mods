@@ -88,8 +88,10 @@ test('R18 the nap clears the chair and the floor decor; the walk never covers a 
 })
 
 const wonders = (desks = busy(4)) => frames(P).filter(f => catAt(f, desks).pose === 'wonder')
+const drawn = new Map<string, ReturnType<typeof drawOffice>>() // a frame counted for several colours is drawn once
 const count = (desks: ReturnType<typeof busy>, f: number, is: (rgb: number) => boolean) => {
-  const c = drawOffice(desks, f)
+  const key = `${JSON.stringify(desks)}@${f}`
+  const c = drawn.get(key) ?? drawn.set(key, drawOffice(desks, f)).get(key)!
   let n = 0
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (is(c.pixel(x, y))) n++
   return n
