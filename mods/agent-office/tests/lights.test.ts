@@ -35,3 +35,9 @@ test('R23 at night some windows are lit; the same within an hour, different acro
 test('R23 the window shows lit windows at 22:00 and none at noon', () => {
   expect([count(drawWindow(22 * 60), COLOURS.litWindow) > 0, count(drawWindow(12 * 60), COLOURS.litWindow)]).toEqual([true, 0])
 })
+
+test('R23 the city is dark and lit whenever the sky is tinted: dawn and dusk show the night silhouette with lit windows', () => {
+  const [x, , h] = SKYLINE[0]!
+  expect([5 * 60 + 45, 6 * 60 + 15, 17 * 60 + 45].map(m => drawWindow(m)).map(c => [c.pixel(x, 21 - h), count(c, COLOURS.litWindow) > 0]))
+    .toEqual([[COLOURS.nightSkyline, true], [COLOURS.nightSkyline, true], [COLOURS.nightSkyline, true]])
+})
