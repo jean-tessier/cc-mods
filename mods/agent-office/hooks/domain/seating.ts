@@ -4,6 +4,10 @@ export type Desks = readonly (Worker | null)[]
 export const MIN_DESKS = 4
 export const CUBICLE = 32
 export const DESKS_PER_ROW = 4
+export const AISLE = 8 // the floor below the last row, where the cat walks
+
+// R7
+export const officeHeight = (desks: number) => Math.ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE
 
 // R3-R6
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks {

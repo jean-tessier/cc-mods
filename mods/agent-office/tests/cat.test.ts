@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
 import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt } from '../hooks/domain/cat'
 import { drawOffice } from '../hooks/domain/office'
+import { officeHeight } from '../hooks/domain/seating'
 import { CAT, COLOURS, PALETTE, SHIRTS, WONDER_BUBBLE } from '../hooks/domain/sprites'
 
 const P = 120
@@ -16,10 +17,10 @@ test('R18 walks while a worker is working: x changes by exactly CAT_STEP', () =>
     expect(Math.abs(catAt(f + 1, busy(4)).x - catAt(f, busy(4)).x)).toBe(CAT_STEP)
 })
 
-// kills: y not on the bottom strip, or x running past a wall
-test('R18 stays on the bottom row and inside the picture for 4, 8 and 9 desks', () => {
+// kills: y not in the aisle, or x running past a wall
+test('R18 stays in the aisle and inside the picture for 4, 8 and 9 desks', () => {
   for (const n of [4, 8, 9]) {
-    const height = Math.ceil(n / 4) * 32
+    const height = officeHeight(n)
     for (const f of frames(2 * P + 1)) {
       const cat = catAt(f, busy(n))
       expect(cat.y).toBe(height - CAT_H - 1)
@@ -48,15 +49,15 @@ test('R18 legs alternate with frame parity', () => {
 test('R18 naps at its fixed spot unless someone is working', () => {
   const quiet = [[w('idle'), w('idle')], [w('waiting')], [null, null, null, null], [w('idle'), null, w('waiting'), null, null]]
   for (const desks of quiet) {
-    const height = Math.ceil(desks.length / 4) * 32
+    const height = officeHeight(desks.length)
     for (const f of frames(P)) expect(catAt(f, desks)).toEqual({ x: 4, y: height - 5, pose: 'nap', facing: 'right' })
   }
 })
 
-// kills: the cat drawn before the furniture, or not drawn at all
-test('R18 is drawn over the furniture', () => {
-  expect(drawOffice(busy(4), 5).pixel(18, 28)).toBe(COLOURS.cat) // over the chair's base
-  expect(drawOffice([w('idle')], 0).pixel(6, 29)).toBe(COLOURS.cat) // asleep at the nap spot
+// kills: the cat drawn before the aisle floor, or not drawn at all
+test('R18 is drawn over the aisle floor', () => {
+  expect(drawOffice(busy(4), 5).pixel(18, 36)).toBe(COLOURS.cat) // walking in the aisle
+  expect(drawOffice([w('idle')], 0).pixel(6, 37)).toBe(COLOURS.cat) // asleep at the nap spot
 })
 
 // kills: a ginger that collides with a shirt or with the steam
@@ -140,4 +141,25 @@ test('R19 the ? is unlike the !, and covers no worker or ! bubble', () => {
   expect(fs.length).toBe(2 * WONDER_FRAMES)
   for (const f of fs) for (const k of marks) // same parity, cat mid-walk: same workers and ! bubbles
     expect([k, count(desks, f, rgb => rgb === k)]).toEqual([k, count(desks, f - 28, rgb => rgb === k)])
+})
+
+// kills: a cat that walks or naps over the cubicles, or a right partition stub painted into the aisle
+test('R18 walks and naps in the aisle below the last row, clear of every cubicle', () => {
+  for (const n of [4, 8, 9]) {
+    const rows = Math.ceil(n / 4)
+    const c = drawOffice(busy(n), 0)
+    expect(c.height).toBe(rows * 32 + 8)
+    for (let y = rows * 32; y < c.height; y++) expect([c.pixel(1, y), c.pixel(c.width - 1, y)]).toEqual([COLOURS.aisle, COLOURS.aisle])
+    const empty = Array.from({ length: n }, () => null), nap = catAt(0, empty), napped = drawOffice(empty, 0)
+    const inCat = (x: number, y: number) => x >= nap.x && x < nap.x + CAT.nap[0]!.length && y >= nap.y && y < nap.y + CAT.nap.length
+    for (let y = rows * 32; y < c.height; y++) for (let x = 0; x < c.width; x++) // nothing but the cat on the aisle floor
+      if (!inCat(x, y)) expect([x, y, napped.pixel(x, y)]).toEqual([x, y, COLOURS.aisle])
+    for (const desks of [busy(n), Array.from({ length: n }, () => null)])
+      for (const f of frames(P + 1)) {
+        const cat = catAt(f, desks), sprite = CAT[cat.pose]
+        expect(cat.y >= rows * 32 && cat.y + sprite.length <= c.height).toBe(true)
+      }
+  }
+  const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS]
+  expect(others.includes(COLOURS.aisle)).toBe(false)
 })

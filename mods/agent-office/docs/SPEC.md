@@ -32,7 +32,10 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   desks; trailing empty desks beyond that are removed.
 - **R7 Layout.** Cubicles are `CUBICLE = 32` px square, `DESKS_PER_ROW = 4`
   per row. Picture width = `DESKS_PER_ROW * CUBICLE`; height =
-  `ceil(desks / DESKS_PER_ROW) * CUBICLE`. Every pixel is opaque.
+  `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE`. The
+  `AISLE = 8` px below the last row is plain `COLOURS.aisle` floor (no carpet
+  dots, no partition), distinct from the carpet, shirts, steam and the cat;
+  nothing but the cat is drawn in it. Every pixel is opaque.
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
   left, a wooden desk, a silver monitor with a keyboard and mouse, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
@@ -84,13 +87,13 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   office running. At most `FLUSH_MS` of tenure is lost if a session ends
   abruptly.
 - **R18 Cat.** While at least one worker is `working`, a ginger cat
-  (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth along the bottom of the
-  last row: top edge at `height - CAT_H - 1`, x from 4 to `width - CAT_W - 2`
+  (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth along the aisle below the
+  last row (R7), never over a cubicle: top edge at `height - CAT_H - 1`, x from 4 to `width - CAT_W - 2`
   and back, `CAT_STEP = 2` px per frame, pausing at each end (R19; period 120
   frames). It faces the way it walks and its legs alternate with frame parity; its position is a pure
   function of the frame. Otherwise (idle, waiting, empty) it naps curled at a
-  fixed spot, (4, `height - 5`), clear of the chair and floor decor. It is drawn
-  last, over the furniture, and never covers a worker or a `!` bubble. Its
+  fixed spot in the aisle, (4, `height - 5`), clear of the chair and floor decor. It is drawn
+  last, over the aisle floor, and never covers a worker or a `!` bubble. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
 - **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble over its head, inside the picture and drawn unlike the `!` bubble. A napping cat never wonders.
 
@@ -106,7 +109,8 @@ export function toWorker(s: AgentSnapshot): Worker | undefined            // R1,
 // hooks/domain/seating.ts
 export type Desks = readonly (Worker | null)[]
 export const MIN_DESKS = 4
-export const CUBICLE = 32, DESKS_PER_ROW = 4                            // R7
+export const CUBICLE = 32, DESKS_PER_ROW = 4, AISLE = 8                 // R7
+export function officeHeight(desks: number): number                     // R7
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks  // R3-R6
 
 // hooks/domain/canvas.ts

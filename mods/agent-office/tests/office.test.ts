@@ -15,12 +15,12 @@ const colours = (c: Canvas, desk: number) => {
   return found
 }
 
-test('R7 picture is DESKS_PER_ROW cubicles wide, one row per 4 desks', () => {
+test('R7 picture is DESKS_PER_ROW cubicles wide, one row per 4 desks, then the aisle', () => {
   expect([CUBICLE, DESKS_PER_ROW]).toEqual([32, 4])
   const four = drawOffice([null, null, null, null], 0)
-  expect([four.width, four.height]).toEqual([128, 32])
+  expect([four.width, four.height]).toEqual([128, 40])
   const five = drawOffice([null, null, null, null, null], 0)
-  expect([five.width, five.height]).toEqual([128, 64])
+  expect([five.width, five.height]).toEqual([128, 72])
 })
 
 test('R7 every pixel is opaque', () => {

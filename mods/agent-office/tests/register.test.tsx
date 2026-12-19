@@ -132,8 +132,8 @@ test('each tick advances the frame: a working agent is drawn anew, sized to the 
   await clock.advance(500)
   const second = await image()
 
-  // 40 columns over a 128x32 office, cells ~1:2: round(40 * 32 / 128 / 2) = 5 rows
-  expect([first?.columns, first?.rows]).toEqual([40, 5])
+  // 40 columns over a 128x40 office (one row and the aisle), cells ~1:2: round(40 * 40 / 128 / 2) = 6 rows
+  expect([first?.columns, first?.rows]).toEqual([40, 6])
   expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
 })
 
