@@ -150,6 +150,10 @@ test('R18 walks and naps in the aisle below the last row, clear of every cubicle
     const c = drawOffice(busy(n), 0)
     expect(c.height).toBe(rows * 32 + 8)
     for (let y = rows * 32; y < c.height; y++) expect([c.pixel(1, y), c.pixel(c.width - 1, y)]).toEqual([COLOURS.aisle, COLOURS.aisle])
+    const empty = Array.from({ length: n }, () => null), nap = catAt(0, empty), napped = drawOffice(empty, 0)
+    const inCat = (x: number, y: number) => x >= nap.x && x < nap.x + CAT.nap[0]!.length && y >= nap.y && y < nap.y + CAT.nap.length
+    for (let y = rows * 32; y < c.height; y++) for (let x = 0; x < c.width; x++) // nothing but the cat on the aisle floor
+      if (!inCat(x, y)) expect([x, y, napped.pixel(x, y)]).toEqual([x, y, COLOURS.aisle])
     for (const desks of [busy(n), Array.from({ length: n }, () => null)])
       for (const f of frames(P + 1)) {
         const cat = catAt(f, desks), sprite = CAT[cat.pose]
