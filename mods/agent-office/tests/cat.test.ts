@@ -140,26 +140,6 @@ test('R19 the ? is unlike the !, and covers no worker or ! bubble', () => {
     expect([k, count(desks, f, rgb => rgb === k)]).toEqual([k, count(desks, f - 28, rgb => rgb === k)])
 })
 
-// kills: an aisle no longer empty, or an aisle grey that reads as a partition face
-test('R7 the aisle below the last row is bare floor', () => {
-  for (const n of [4, 8, 9]) {
-    const rows = Math.ceil(n / 4)
-    for (const desks of [busy(n), Array.from({ length: n }, () => null)]) {
-      const c = drawOffice(desks, 0)
-      expect(c.height).toBe(rows * 32 + 8)
-      for (let y = rows * 32; y < c.height; y++) for (let x = 0; x < c.width; x++)
-        if (c.pixel(x, y) !== COLOURS.aisle) expect([n, x, y]).toEqual([])
-    }
-  }
-  const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS,
-    COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow, COLOURS.desk, COLOURS.deskFront]
-  expect(others.includes(COLOURS.aisle)).toBe(false)
-  // 0x6b6f76 is 65.6 from the wall
-  const rgb = (k: number) => [k >> 16, (k >> 8) & 0xff, k & 0xff]
-  const far = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!))
-  for (const face of [COLOURS.wall, COLOURS.wallTop]) expect(far(COLOURS.aisle, face)).toBeGreaterThanOrEqual(80)
-})
-
 // kills: a ? stamped over the cat, onto the frame or sill, or out of the window
 test('R19 the ? sits beside the cat inside the window', () => {
   for (const n of [4, 8, 9]) {

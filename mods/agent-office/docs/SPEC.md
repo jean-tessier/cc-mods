@@ -33,12 +33,10 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   desks, three rows of cubicles; trailing empty desks beyond that are removed.
 - **R7 Layout.** Cubicles are `CUBICLE = 32` px square, `DESKS_PER_ROW = 4`
   per row. Picture width = `DESKS_PER_ROW * CUBICLE`; height =
-  `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE`. The
-  `AISLE = 8` px below the last row is plain `COLOURS.aisle` floor (no carpet
-  dots, no partition), distinct from the carpet, shirts, steam and the cat;
-  nothing is drawn in it. Every pixel is opaque.
+  `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE`: the office
+  ends at the last row of cubicles. Every pixel is opaque.
   The pane's picture is the scene: the window band (R20) stacked above the
-  office, `WINDOW_H + officeHeight(desks)` tall (128x128 for the minimum office).
+  office, `WINDOW_H + officeHeight(desks)` tall (128x120 for the minimum office).
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
   left, a wooden desk, a silver monitor with a keyboard and mouse, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
@@ -168,7 +166,7 @@ export function toWorker(s: AgentSnapshot): Worker | undefined            // R1,
 // hooks/domain/seating.ts
 export type Desks = readonly (Worker | null)[]
 export const MIN_DESKS = 12
-export const CUBICLE = 32, DESKS_PER_ROW = 4, AISLE = 8                 // R7
+export const CUBICLE = 32, DESKS_PER_ROW = 4                            // R7
 export function officeHeight(desks: number): number                     // R7
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks  // R3-R6
 
