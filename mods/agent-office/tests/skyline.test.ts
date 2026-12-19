@@ -17,7 +17,7 @@ test('R22 the skyline stands in front of the sky: buildings fill their footprint
       const top = GROUND - h
       const want: [number, number, number][] = [
         [x, top, body], [x + w - 1, GROUND - 1, body], [x, top - 1, sky],
-        ...windowCells(b).slice(0, 1).map(([cx, cy]) => [cx, cy, COLOURS.unlitWindow] as [number, number, number]),
+        ...windowCells(b).slice(0, minute === 12 * 60 ? 1 : 0).map(([cx, cy]) => [cx, cy, COLOURS.unlitWindow] as [number, number, number]), // by day only: R23 lights some at night
       ]
       for (const [px, py, rgb] of want) if (c.pixel(px, py) !== rgb) misses.push(`${minute} ${b} (${px},${py})`)
     }
