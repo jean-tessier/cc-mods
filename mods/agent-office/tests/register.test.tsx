@@ -163,8 +163,8 @@ test('each tick advances the frame: a working agent is drawn anew, sized to the 
   await clock.advance(500)
   const second = await image()
 
-  // 40 columns over a 128x128 picture (the window, three rows and the aisle), cells ~1:2: round(40 * 128 / 128 / 2) = 20 rows
-  expect([first?.columns, first?.rows]).toEqual([40, 20])
+  // 40 columns over a 128x120 picture (the window and three rows), cells ~1:2: round(40 * 120 / 128 / 2) = 19 rows
+  expect([first?.columns, first?.rows]).toEqual([40, 19])
   expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
 })
 
@@ -178,6 +178,7 @@ test('R20 the pane draws the window band above the office', async ($, on) => {
   await ui.unmount()
 
   expect(source.height).toBe(WINDOW_H + officeHeight(MIN_DESKS))
+  expect(source.height).toBe(120) // WINDOW_H + 3 * CUBICLE
   const rgba = (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64(source.rgba)
   const at = (x: number, y: number) => { const i = (y * source.width + x) * 4; return (rgba[i]! << 16) | (rgba[i + 1]! << 8) | rgba[i + 2]! }
   expect(at(64, WINDOW_H / 2)).toBe(COLOURS.daySky)

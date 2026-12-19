@@ -18,7 +18,7 @@ test('R20 the band is the picture width and WINDOW_H tall, framed in the partiti
   const c = drawWindow(12 * 60)
   expect([c.width, c.height, WINDOW_H]).toEqual([128, 24, 24])
   expect([c.pixel(0, 12), c.pixel(127, 12), c.pixel(64, 23)].every(p => p !== COLOURS.daySky)).toBe(true)
-  expect(new Set([COLOURS.daySky, COLOURS.nightSky, COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow, COLOURS.aisle]).size).toBe(6)
+  expect(new Set([COLOURS.daySky, COLOURS.nightSky, COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow]).size).toBe(5)
 })
 
 test('R21 a body rises at the left on the sky floor, peaks top centre, sets at the right', () => {

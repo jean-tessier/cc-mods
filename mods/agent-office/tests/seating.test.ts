@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { AISLE, arrange, CUBICLE, MIN_DESKS, officeHeight, type Desks } from '../hooks/domain/seating'
+import { arrange, CUBICLE, MIN_DESKS, officeHeight, type Desks } from '../hooks/domain/seating'
 import type { Worker } from '../hooks/domain/worker'
 
 const w = (id: string, activity: Worker['activity'] = 'working'): Worker => ({ id, label: id, task: 't', activity })
@@ -38,7 +38,7 @@ test('R6 trailing empty desks beyond the minimum are removed', () => {
 })
 
 test('R6 the office always shows at least three rows of cubicles, and grows past them', () => {
-  const rows = (desks: Desks) => (officeHeight(desks.length) - AISLE) / CUBICLE
+  const rows = (desks: Desks) => officeHeight(desks.length) / CUBICLE
   const thirteen = Array.from({ length: 13 }, (_, i) => w(`w${i}`))
   expect(rows(arrange([], []))).toBe(3)
   expect(rows(arrange(thirteen, [w('w0')]))).toBe(3)
