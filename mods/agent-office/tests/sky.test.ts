@@ -35,3 +35,16 @@ test('R21 dawn and dusk tint the sky', () => {
   const sky = [COLOURS.daySky, COLOURS.nightSky, COLOURS.dawnSky, COLOURS.duskSky, COLOURS.sun, COLOURS.moon]
   expect(new Set([...sky, COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow]).size).toBe(9)
 })
+
+test('R21 the default sun times are 06:00 and 18:00 for every minute of the day', () => {
+  const day = Array.from({ length: 24 * H }, (_, m) => m)
+  expect(day.map(m => skyAt(m))).toStrictEqual(day.map(m => skyAt(m, { rise: 6 * H, set: 18 * H })))
+})
+
+test('R21 other sun times move sunrise, sunset, dawn and dusk', () => {
+  const sun = { rise: 7 * H, set: 17 * H }
+  expect([7 * H, 17 * H].map(m => round(skyAt(m, sun).sun))).toEqual([{ x: 0, alt: 0 }, { x: 1, alt: 0 }])
+  expect([17 * H, 7 * H].map(m => round(skyAt(m, sun).moon))).toEqual([{ x: 0, alt: 0 }, { x: 1, alt: 0 }])
+  expect([6 * H + 29, 6 * H + 30, 7 * H + 30, 16 * H + 30, 17 * H + 30].map(m => skyAt(m, sun).tint))
+    .toEqual([COLOURS.nightSky, COLOURS.dawnSky, COLOURS.daySky, COLOURS.duskSky, COLOURS.nightSky])
+})
