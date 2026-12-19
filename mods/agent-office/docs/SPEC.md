@@ -59,9 +59,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   visible can change, advances the frame and accrues tenure. Something
   visible can change when a worker is `working` or `waiting`, or the desks
   changed: a worker arrived, left, or changed label, task or activity, or
-  the desk count changed. Otherwise it writes no state. Idle workers, empty desks and a napping cat
+  the desk count changed. Otherwise it writes only when the local minute of
+  the day (R20) differs from the one it last wrote, the first tick included:
+  it then notes the new minute so the pane redraws its sky, without advancing
+  the frame or accruing tenure. Idle workers, empty desks and a napping cat
   look the same on every frame (R9, R18) and earn no tenure (R15), so an
-  office with no working or waiting worker is not redrawn.
+  office with no working or waiting worker writes at most once a minute.
 - **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
@@ -165,6 +168,7 @@ export function legend(desks: Desks): LegendLine[]                       // R10
 
 // hooks/domain/refresh.ts
 export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
+export function redraw(prev: Desks, next: Desks, prevMinute: number | null, minute: number): 'office' | 'sky' | 'none' // R12
 
 // hooks/domain/clock.ts
 export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
@@ -192,7 +196,7 @@ Subscribes `session.start` (register `/office`, load tenure (R17), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
-local offset for R20). One atom: `office: { desks, frame, tenure }`
+local offset for R20; the timer reads them too, for R12). One atom: `office: { desks, frame, tenure, minute }` (shape `office-3`)
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)
