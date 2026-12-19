@@ -10,7 +10,6 @@ import { dayOfYear, minuteOfDay } from './domain/clock'
 import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
-import { redraw } from './domain/refresh'
 import { fitPicture } from './domain/picture'
 
 const PANE = 'agent-office'
@@ -21,8 +20,8 @@ const FLUSH_MS = 60_000
 // Change the tag when the office's fields change.
 const office = atom(
   { plugin: 'agent-office', key: 'office' } as const,
-  { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [], minute: null } as Office,
-  { shape: 'office-3' },
+  { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [] } as Office,
+  { shape: 'office-4' },
 )
 
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
@@ -62,11 +61,8 @@ function startTicking($: EngineInterface) {
       .filter((w: Worker | undefined): w is Worker => w !== undefined)
     const prev = await read($, office)
     const desks = arrange(prev.desks, workers)
-    const now = await $.clock.now()
-    const minute = minuteOfDay(now, new Date(now).getTimezoneOffset())
-    const kind = redraw(prev.desks, desks, prev.minute, minute)
-    if (kind === 'office') await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS), minute }))
-    if (kind === 'sky') await update($, office, o => ({ ...o, minute }))
+    // R12: every tick advances the frame; the pane redraws and reads the clock for its sky (R20)
+    await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
   })
   $.clock.every(FLUSH_MS, () => flushTenure($))
 }
