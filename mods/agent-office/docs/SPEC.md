@@ -135,6 +135,19 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   and wall colours. `isLit(building, cell, minuteOfDay)` hashes the building
   index, cell index and local hour, so the pattern holds for the whole hour and
   changes with the next. Under the day sky no window is lit.
+- **R24 Seasonal sun.** `sunTimes(latitudeDeg, dayOfYear)` gives the day's
+  sunrise and sunset (R21's `SunTimes`) from the sunrise equation: solar
+  declination δ = −23.44° · cos(2π/365 · (d + 10)), hour angle cos H =
+  −tan φ · tan δ, sunrise 720 − 4H and sunset 720 + 4H minutes (H in degrees),
+  rounded. Solar noon is taken as 12:00 clock time, with no longitude,
+  equation-of-time, DST or refraction correction, so the clock can be about an
+  hour off the real sun, and real days run a few minutes (more near the poles)
+  longer. The southern hemisphere's seasons are reversed by the latitude's sign.
+  Latitude is clamped to ±65°, so there is no polar day or night: rise and set
+  stay strictly inside (30, 1410) and dawn and dusk (R21) never wrap midnight.
+  A non-finite latitude counts as none, the equator: 06:00 to 18:00 all year.
+  `dayOfYear(ms, minutesWest)` is the local day of the year, 1..366, leap
+  years included, turning over at local midnight (offset as R20).
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -192,6 +205,7 @@ export function redraw(prev: Desks, next: Desks, prevMinute: number | null, minu
 
 // hooks/domain/clock.ts
 export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
+export function dayOfYear(ms: number, minutesWest: number): number      // R24: 1..366, local
 
 // hooks/domain/sky.ts
 export type Arc = { x: number; alt: number }
@@ -199,6 +213,9 @@ export type Sky = { tint: number; sun?: Arc; moon?: Arc }
 export type SunTimes = { rise: number; set: number }                    // minutes of day; default 06:00 and 18:00
 export function isDay(minuteOfDay: number, sun?: SunTimes): boolean      // R20: rise up to set
 export function skyAt(minuteOfDay: number, sun?: SunTimes): Sky          // R20, R21
+
+// hooks/domain/season.ts
+export function sunTimes(latitudeDeg: number, dayOfYear: number): SunTimes // R24: latitude clamped to ±65°
 
 // hooks/domain/window.ts
 export const WINDOW_H = 24
