@@ -35,7 +35,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE`. The
   `AISLE = 8` px below the last row is plain `COLOURS.aisle` floor (no carpet
   dots, no partition), distinct from the carpet, shirts, steam and the cat;
-  nothing but the cat is drawn in it. Every pixel is opaque.
+  nothing but the cat and its `?` bubble is drawn in it. Every pixel is opaque.
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
   left, a wooden desk, a silver monitor with a keyboard and mouse, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
@@ -95,7 +95,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   fixed spot in the aisle, (4, `height - 5`), clear of the chair and floor decor. It is drawn
   last, over the aisle floor, and never covers a worker or a `!` bubble. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
-- **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble over its head, inside the picture and drawn unlike the `!` bubble. A napping cat never wonders.
+- **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble beside it, on the room side, inside the aisle and drawn unlike the `!` bubble. A napping cat never wonders.
 
 ## Contract (domain, pure TypeScript, no `$`)
 

@@ -3,6 +3,7 @@ import type { Activity, Worker } from '../hooks/domain/worker'
 import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt } from '../hooks/domain/cat'
 import { drawOffice } from '../hooks/domain/office'
 import { officeHeight } from '../hooks/domain/seating'
+import { EARN_MS } from '../hooks/domain/tenure'
 import { CAT, COLOURS, PALETTE, SHIRTS, WONDER_BUBBLE } from '../hooks/domain/sprites'
 
 const P = 120
@@ -162,4 +163,21 @@ test('R18 walks and naps in the aisle below the last row, clear of every cubicle
   }
   const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS]
   expect(others.includes(COLOURS.aisle)).toBe(false)
+})
+
+// kills: a ? stamped over the cat's head, up into the last row of cubicles and its floor decor
+test('R19 the ? sits beside the cat in the aisle, changing nothing above it', () => {
+  for (const n of [4, 8, 9]) {
+    const desks = busy(n), tenure = Array.from({ length: n }, () => EARN_MS[2]), aisle = Math.ceil(n / 4) * 32
+    const fs = wonders(desks)
+    expect(fs.length).toBe(2 * WONDER_FRAMES)
+    for (const f of fs) {
+      const c = drawOffice(desks, f, tenure), walking = drawOffice(desks, f - 28, tenure), cat = catAt(f, desks)
+      const bad: number[][] = []
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++)
+        if (y < aisle ? c.pixel(x, y) !== walking.pixel(x, y) // same parity, cat mid-walk: same cubicles
+          : c.pixel(x, y) === COLOURS.wonder && x >= cat.x && x < cat.x + CAT_W && y >= cat.y) bad.push([x, y])
+      expect([n, f, bad]).toEqual([n, f, []])
+    }
+  }
 })
