@@ -14,6 +14,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 | Desk | One cubicle. The office is an ordered list of desks, each empty (`null`) or holding a worker. |
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
+| Cat | The office cat: walks the bottom of the last row while anyone is `working`, naps otherwise. |
 
 ## Rules
 
@@ -39,7 +40,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   (frame parity) — consecutive frames differ; their coffee steams, swaying
   with frame parity. `waiting`: a `!` bubble over
   the head, shown on even frames only. `idle`: worker leaning back, monitor
-  dim, picture identical across frames. Empty desk: no worker, monitor off.
+  dim. Empty desk: no worker, monitor off. While no worker is `working`, the
+  picture is identical across frames except for the `!` bubble.
 - **R10 Legend.** One line per occupied desk, in desk order:
   `{ color: SHIRTS[i % n], text: "<i+1> <label> · <description>" }`.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
@@ -74,6 +76,15 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   reads as no tenure and a bad entry as 0; a failed read or write leaves the
   office running. At most `FLUSH_MS` of tenure is lost if a session ends
   abruptly.
+- **R18 Cat.** While at least one worker is `working`, a ginger cat
+  (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth along the bottom of the
+  last row: top edge at `height - CAT_H - 1`, x from 4 to `width - CAT_W - 2`
+  and back, `CAT_STEP = 2` px per frame (period 112 frames). It faces the way
+  it walks and its legs alternate with frame parity; its position is a pure
+  function of the frame. Otherwise (idle, waiting, empty) it naps curled at a
+  fixed spot, (4, `height - 5`), clear of the chair and floor decor. It is drawn
+  last, over the furniture, and never covers a worker or a `!` bubble. Its
+  colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -87,6 +98,7 @@ export function toWorker(s: AgentSnapshot): Worker | undefined            // R1,
 // hooks/domain/seating.ts
 export type Desks = readonly (Worker | null)[]
 export const MIN_DESKS = 4
+export const CUBICLE = 32, DESKS_PER_ROW = 4                            // R7
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks  // R3-R6
 
 // hooks/domain/canvas.ts
@@ -111,8 +123,13 @@ export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
-export const CUBICLE = 32, DESKS_PER_ROW = 4
-export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16
+export { CUBICLE, DESKS_PER_ROW }                                       // re-exported from seating.ts
+export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16, R18
+
+// hooks/domain/cat.ts
+export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2
+export type Cat = { x: number; y: number; pose: 'walk-0' | 'walk-1' | 'nap'; facing: 'left' | 'right' }
+export function catAt(frame: number, desks: Desks): Cat                 // R18
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
