@@ -207,7 +207,7 @@ test('R25 with latitude 51.5 on Dec 21 at 08:00 local the window shows night/daw
 
 for (const [hh, mm] of [[8, 0], [16, 30]] as const) {
   test(`R25 without latitude the window is unchanged: ${hh}:${String(mm).padStart(2, '0')}`, async ($, on) => {
-    expect(await bandAt($, on, hh, mm)).toEqual(drawWindow(hh * 60 + mm).rgba)
+    expect(await bandAt($, on, hh, mm)).toEqual(drawScene(EMPTY, 0, [], hh * 60 + mm).rgba.subarray(0, 128 * WINDOW_H * 4)) // the band carries the napping cat (R18)
   })
 }
 

@@ -2,8 +2,8 @@ import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
 import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt } from '../hooks/domain/cat'
 import { drawOffice } from '../hooks/domain/office'
-import { officeHeight } from '../hooks/domain/seating'
-import { EARN_MS } from '../hooks/domain/tenure'
+import { drawScene } from '../hooks/domain/scene'
+import { SILL } from '../hooks/domain/window'
 import { CAT, COLOURS, PALETTE, SHIRTS, WONDER_BUBBLE } from '../hooks/domain/sprites'
 
 const P = 120
@@ -18,15 +18,15 @@ test('R18 walks while a worker is working: x changes by exactly CAT_STEP', () =>
     expect(Math.abs(catAt(f + 1, busy(4)).x - catAt(f, busy(4)).x)).toBe(CAT_STEP)
 })
 
-// kills: y not in the aisle, or x running past a wall
-test('R18 stays in the aisle and inside the picture for 4, 8 and 9 desks', () => {
+// kills: feet off the sill, or x running past a wall
+test('R18 walks on the windowsill for 4, 8 and 9 desks', () => {
   for (const n of [4, 8, 9]) {
-    const height = officeHeight(n)
     for (const f of frames(2 * P + 1)) {
       const cat = catAt(f, busy(n))
-      expect(cat.y).toBe(height - CAT_H - 1)
+      expect(cat.y).toBe(SILL - CAT_H)
       expect(cat.x >= 4 && cat.x <= 128 - CAT_W - 2).toBe(true)
     }
+    expect(catAt(0, Array.from({ length: n }, () => null)).y).toBe(SILL - CAT.nap.length)
   }
 })
 
@@ -50,15 +50,18 @@ test('R18 legs alternate with frame parity', () => {
 test('R18 naps at its fixed spot unless someone is working', () => {
   const quiet = [[w('idle'), w('idle')], [w('waiting')], [null, null, null, null], [w('idle'), null, w('waiting'), null, null]]
   for (const desks of quiet) {
-    const height = officeHeight(desks.length)
-    for (const f of frames(P)) expect(catAt(f, desks)).toEqual({ x: 4, y: height - 5, pose: 'nap', facing: 'right' })
+    for (const f of frames(P)) expect(catAt(f, desks)).toEqual({ x: 4, y: SILL - CAT.nap.length, pose: 'nap', facing: 'right' })
   }
 })
 
-// kills: the cat drawn before the aisle floor, or not drawn at all
-test('R18 is drawn over the aisle floor', () => {
-  expect(drawOffice(busy(4), 5).pixel(18, 36)).toBe(COLOURS.cat) // walking in the aisle
-  expect(drawOffice([w('idle')], 0).pixel(6, 37)).toBe(COLOURS.cat) // asleep at the nap spot
+// kills: the cat drawn behind the sky or skyline, or not drawn at all
+test('R18 is drawn on the sill, in front of the sky and skyline', () => {
+  for (const [desks, f] of [[busy(4), 5], [[w('idle')], 0]] as const) { // walking over two buildings; asleep by the first
+    const cat = catAt(f, desks), c = drawScene(desks, f, [], 720)
+    CAT[cat.pose].forEach((row, dy) => [...row].forEach((ch, dx) => {
+      if (ch === 'T') expect([dx, dy, c.pixel(cat.x + dx, cat.y + dy)]).toEqual([dx, dy, COLOURS.cat])
+    }))
+  }
 })
 
 // kills: a ginger that collides with a shirt or with the steam
@@ -70,29 +73,20 @@ test('R18 cat colours are neither shirt colours nor steam', () => {
   }
 })
 
-// kills: a nap spot on the chair or decor, or a walk path high enough to cover a worker
-test('R18 the nap clears the chair and the floor decor; the walk never covers a worker', () => {
-  const nap = catAt(0, [null])
-  expect(nap.x + CAT.nap[0]!.length <= 13).toBe(true) // chair from x+13, floor decor from x+24
-  expect(CAT.nap.length).toBe(4)
-  const desks = Array.from({ length: 4 }, () => w('working'))
-  const isWorker = (rgb: number, i: number) => rgb === SHIRTS[i] || rgb === PALETTE.A || rgb === PALETTE.K
-  for (const f of frames(P + 1)) {
+// kills: a cat (or a leftover one) still drawn on the office floor
+test('R18 the office shows no cat', () => {
+  const cat = (rgb: number) => rgb === COLOURS.cat || rgb === COLOURS.catStripe
+  for (const desks of [busy(4), [w('idle')]]) for (const f of frames(P)) {
     const c = drawOffice(desks, f)
-    const counts = [0, 1, 2, 3].map(i => { // workers sit in rows 13-23; the cat spans at most 2 of the 4 cubicles
-      let n = 0
-      for (let y = 13; y < 32; y++) for (let x = i * 32; x < i * 32 + 32; x++) if (isWorker(c.pixel(x, y), i)) n++
-      return n
-    })
-    expect(counts[0]! > 0 && counts.every(n => n === counts[0])).toBe(true)
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (cat(c.pixel(x, y))) expect([f, x, y]).toEqual([])
   }
 })
 
 const wonders = (desks = busy(4)) => frames(P).filter(f => catAt(f, desks).pose === 'wonder')
-const drawn = new Map<string, ReturnType<typeof drawOffice>>() // a frame counted for several colours is drawn once
+const drawn = new Map<string, ReturnType<typeof drawScene>>() // a frame counted for several colours is drawn once
 const count = (desks: ReturnType<typeof busy>, f: number, is: (rgb: number) => boolean) => {
   const key = `${JSON.stringify(desks)}@${f}`
-  const c = drawn.get(key) ?? drawn.set(key, drawOffice(desks, f)).get(key)!
+  const c = drawn.get(key) ?? drawn.set(key, drawScene(desks, f, [], 720)).get(key)!
   let n = 0
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (is(c.pixel(x, y))) n++
   return n
@@ -146,45 +140,38 @@ test('R19 the ? is unlike the !, and covers no worker or ! bubble', () => {
     expect([k, count(desks, f, rgb => rgb === k)]).toEqual([k, count(desks, f - 28, rgb => rgb === k)])
 })
 
-// kills: a cat that walks or naps over the cubicles, or a right partition stub painted into the aisle
-test('R18 walks and naps in the aisle below the last row, clear of every cubicle', () => {
+// kills: an aisle no longer empty, or an aisle grey that reads as a partition face
+test('R7 the aisle below the last row is bare floor', () => {
   for (const n of [4, 8, 9]) {
     const rows = Math.ceil(n / 4)
-    const c = drawOffice(busy(n), 0)
-    expect(c.height).toBe(rows * 32 + 8)
-    for (let y = rows * 32; y < c.height; y++) expect([c.pixel(1, y), c.pixel(c.width - 1, y)]).toEqual([COLOURS.aisle, COLOURS.aisle])
-    const empty = Array.from({ length: n }, () => null), nap = catAt(0, empty), napped = drawOffice(empty, 0)
-    const inCat = (x: number, y: number) => x >= nap.x && x < nap.x + CAT.nap[0]!.length && y >= nap.y && y < nap.y + CAT.nap.length
-    for (let y = rows * 32; y < c.height; y++) for (let x = 0; x < c.width; x++) // nothing but the cat on the aisle floor
-      if (!inCat(x, y)) expect([x, y, napped.pixel(x, y)]).toEqual([x, y, COLOURS.aisle])
-    for (const desks of [busy(n), Array.from({ length: n }, () => null)])
-      for (const f of frames(P + 1)) {
-        const cat = catAt(f, desks), sprite = CAT[cat.pose]
-        expect(cat.y >= rows * 32 && cat.y + sprite.length <= c.height).toBe(true)
-      }
+    for (const desks of [busy(n), Array.from({ length: n }, () => null)]) {
+      const c = drawOffice(desks, 0)
+      expect(c.height).toBe(rows * 32 + 8)
+      for (let y = rows * 32; y < c.height; y++) for (let x = 0; x < c.width; x++)
+        if (c.pixel(x, y) !== COLOURS.aisle) expect([n, x, y]).toEqual([])
+    }
   }
   const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS,
     COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow, COLOURS.desk, COLOURS.deskFront]
   expect(others.includes(COLOURS.aisle)).toBe(false)
-  // kills: an aisle grey that reads as a partition face (0x6b6f76 is 65.6 from the wall)
+  // 0x6b6f76 is 65.6 from the wall
   const rgb = (k: number) => [k >> 16, (k >> 8) & 0xff, k & 0xff]
   const far = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!))
   for (const face of [COLOURS.wall, COLOURS.wallTop]) expect(far(COLOURS.aisle, face)).toBeGreaterThanOrEqual(80)
 })
 
-// kills: a ? stamped over the cat's head, up into the last row of cubicles and its floor decor
-test('R19 the ? sits beside the cat in the aisle, changing nothing above it', () => {
+// kills: a ? stamped over the cat, onto the frame or sill, or out of the window
+test('R19 the ? sits beside the cat inside the window', () => {
   for (const n of [4, 8, 9]) {
-    const desks = busy(n), tenure = Array.from({ length: n }, () => EARN_MS[2]), aisle = Math.ceil(n / 4) * 32
-    const fs = wonders(desks)
+    const desks = busy(n), fs = wonders(desks)
     expect(fs.length).toBe(2 * WONDER_FRAMES)
     for (const f of fs) {
-      const c = drawOffice(desks, f, tenure), walking = drawOffice(desks, f - 28, tenure), cat = catAt(f, desks)
-      const bad: number[][] = []
-      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++)
-        if (y < aisle ? c.pixel(x, y) !== walking.pixel(x, y) // same parity, cat mid-walk: same cubicles
-          : c.pixel(x, y) === COLOURS.wonder && x >= cat.x && x < cat.x + CAT_W && y >= cat.y) bad.push([x, y])
-      expect([n, f, bad]).toEqual([n, f, []])
+      const c = drawScene(desks, f, [], 720), cat = catAt(f, desks)
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (c.pixel(x, y) === COLOURS.wonder) {
+        const inWindow = x >= 2 && x <= 125 && y >= 2 && y <= SILL - 1
+        const onCat = x >= cat.x && x < cat.x + CAT_W && y >= cat.y && y < cat.y + CAT_H
+        if (!inWindow || onCat) expect([n, f, x, y]).toEqual([])
+      }
     }
   }
 })
