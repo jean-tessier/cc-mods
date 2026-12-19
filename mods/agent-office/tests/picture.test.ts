@@ -13,3 +13,7 @@ test('R13 columns are clamped to 1-255', () => {
 test('R13 rows never drop below 1', () => {
   expect(fitPicture(1, 128, 32).rows).toBe(1)
 })
+
+test('R13 a tall canvas is clamped to 255 rows', () => {
+  expect(fitPicture(255, 128, 32 * 100).rows).toBe(255)
+})
