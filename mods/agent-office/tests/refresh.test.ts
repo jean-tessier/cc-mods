@@ -41,19 +41,14 @@ test('R12 a change in desk count needs a redraw', () => {
   expect(needsRedraw([...EMPTY, null], EMPTY)).toBe(true)
 })
 
-test('R12 a new local minute redraws an unchanged office, sky only', () => {
-  expect(redraw(EMPTY, [null, null, null, null], 600, 601)).toBe('sky')
-})
-
-test('R12 the same local minute on an unchanged office needs no redraw', () => {
-  expect(redraw([idle, null, null, null], [{ ...idle }, null, null, null], 600, 600)).toBe('none')
+test('R12, R26 an unchanged office with no one working advances the frame, so the napping cat snores', () => {
+  for (const [a, b] of [[600, 600], [600, 601], [null, 0]] as const) {
+    expect(redraw(EMPTY, [null, null, null, null], a, b)).toBe('office')
+    expect(redraw([idle, null, null, null], [{ ...idle }, null, null, null], a, b)).toBe('office')
+  }
 })
 
 test('R12 an office that needs a redraw redraws in full, whatever the minute', () => {
   expect(redraw([ada, null, null, null], [{ ...ada }, null, null, null], 600, 600)).toBe('office')
   expect(redraw(EMPTY, [ada, null, null, null], 600, 601)).toBe('office')
-})
-
-test('R12 a sky not yet drawn by the timer needs a sky redraw', () => {
-  expect(redraw(EMPTY, [null, null, null, null], null, 0)).toBe('sky')
 })

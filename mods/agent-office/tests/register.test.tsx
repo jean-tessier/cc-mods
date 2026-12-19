@@ -76,27 +76,7 @@ test('with no agents the pane says so, under the empty office', async ($, on) =>
   await ui.unmount()
 })
 
-test('R12 an idle office redraws when the local minute changes, and writes nothing otherwise', async ($, on) => {
-  const clock = mock.clock(on) // stands at 0: a minute boundary in every zone, as offsets are whole minutes
-  const writes: { minute: number | null }[] = []
-  on('command.register', () => ({ value: { command: 'office' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('agent.list', () => ({ value: [] }))
-  on('state.set', (_, e, next) => { writes.push((e.value as { value: { minute: number | null } }).value); return next(e) })
-
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await clock.advance(500)
-  expect(writes.map(w => w.minute)).toEqual([localMinute(0)]) // the first tick notes the sky the pane drew
-  await clock.advance(59_000)
-  expect(writes.length).toBe(1)
-  await clock.advance(500)
-
-  expect(writes.map(w => w.minute)).toEqual([localMinute(0), localMinute(60_000)])
-  expect(localMinute(60_000)).not.toBe(localMinute(0))
-})
-
-test('R12 a sky-only redraw neither advances the frame nor earns tenure', async ($, on) => {
+test('R12, R26 an idle office advances the frame every tick, for the snoring cat, and earns no tenure', async ($, on) => {
   const clock = mock.clock(on)
   const writes: { frame: number; tenure: readonly number[]; minute: number | null }[] = []
   on('command.register', () => ({ value: { command: 'office' } }))
@@ -108,27 +88,9 @@ test('R12 a sky-only redraw neither advances the frame nor earns tenure', async 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(60_000)
 
-  const [seated, sky] = writes
-  expect(writes.length).toBe(2)
-  expect(sky?.minute).toBe(localMinute(60_000))
-  expect([sky?.frame, sky?.tenure]).toEqual([seated?.frame, seated?.tenure])
-})
-
-test('an idle, unchanged office writes no state after it is seated', async ($, on) => {
-  const clock = mock.clock(on)
-  let writes = 0
-  on('command.register', () => ({ value: { command: 'office' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('agent.list', () => ({ value: [agent('idle')] }))
-  on('state.set', (_, e, next) => { writes++; return next(e) })
-
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await clock.advance(500)
-  writes = 0
-  await clock.advance(2000)
-
-  expect(writes).toBe(0)
+  expect(writes.map(w => w.frame)).toEqual(Array.from({ length: 120 }, (_, i) => i + 1))
+  expect(writes.every(w => w.tenure.length === 0)).toBe(true)
+  expect(writes.at(-1)?.minute).toBe(localMinute(60_000)) // the sky keeps the time
 })
 
 test('opening follows an agent spawn', async ($, on) => {

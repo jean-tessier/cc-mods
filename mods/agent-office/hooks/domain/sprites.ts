@@ -17,7 +17,7 @@ export const COLOURS = {
   daySky: 0x7ec4ec, nightSky: 0x141c3a, dawnSky: 0xe8a66a, duskSky: 0xc2607a,
   sun: 0xffe14d, moon: 0xf3efd9,
   daySkyline: 0x5b6b80, nightSkyline: 0x262c40, unlitWindow: 0x1a1d26, litWindow: 0xffd27a,
-  cat: 0xd9823b, catStripe: 0xa85a24, wonder: 0xeadfc8,
+  cat: 0xd9823b, catStripe: 0xa85a24, wonder: 0xeadfc8, snore: 0xf4f8ff,
   bezel: 0xd5dae0, bezelDark: 0x8c949e, keyboard: 0x3a3f48, keys: 0xc4cad2, mouse: 0xeef1f4,
 }
 
@@ -36,7 +36,7 @@ export const PALETTE: Record<string, number> = {
   F: 0x5a3a22, f: 0x9fd3f0, // picture frame, sky
   k: 0x6b7480, X: 0x9aa3ad, // bin, filing cabinet
   Q: 0x7e57c2, q: 0x5e35b1, // beanbag
-  T: COLOURS.cat, d: COLOURS.catStripe, W: COLOURS.wonder, // cat, ? bubble
+  T: COLOURS.cat, d: COLOURS.catStripe, W: COLOURS.wonder, Z: COLOURS.snore, // cat, ? bubble, snore
 }
 
 // Slim silver monitor; same footprint as before so the screen sits where it did.
@@ -171,6 +171,13 @@ export const WONDER_BUBBLE = [
   'WWWWW',
   'WWTWW',
   '.WWW.',
+]
+
+// R26 the napping cat's snore: a small z, a medium z, a big Z.
+export const ZZZ = [
+  ['ZZZ', '.Z.', 'Z..', 'ZZZ'],
+  ['ZZZZ', '..Z.', '.Z..', 'Z...', 'ZZZZ'],
+  ['ZZZZZ', '...Z.', '..Z..', '.Z...', 'ZZZZZ'],
 ]
 
 // R18 the office cat, ginger 'T' with darker stripes 'd', facing right (mirrored to face left).

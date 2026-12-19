@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
-import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt } from '../hooks/domain/cat'
+import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt, zzzAt } from '../hooks/domain/cat'
 import { drawOffice } from '../hooks/domain/office'
 import { drawScene } from '../hooks/domain/scene'
 import { SILL } from '../hooks/domain/window'
@@ -154,4 +154,46 @@ test('R19 the ? sits beside the cat inside the window', () => {
       }
     }
   }
+})
+
+// kills: z's that do not cycle, a cycle of the wrong length, or a still snore
+test('R26 a napping cat snores in a 3-frame cycle: f and f+3 alike, f, f+1, f+2 all differ', () => {
+  for (const desks of [[w('idle')], [w('waiting'), null, null, null], [null, null, null, null]]) for (const f of frames(P)) {
+    const z = (g: number) => JSON.stringify(zzzAt(g, desks))
+    expect(z(f + 3)).toBe(z(f))
+    expect(new Set([z(f), z(f + 1), z(f + 2)]).size).toBe(3)
+    expect(zzzAt(f, desks).length).toBe(f % 3 + 1)
+  }
+})
+
+// kills: a walking or wondering cat that snores
+test('R26 no z while anyone works', () => {
+  for (const n of [4, 8, 9]) for (const f of frames(P)) expect(zzzAt(f, busy(n))).toEqual([])
+})
+
+const isSnore = (rgb: number) => rgb === COLOURS.snore
+// kills: z's on the frame or sill, out of the sky, over the cat, or not drawn
+test('R26 the z\'s sit in the sky, off the cat, for every step', () => {
+  const desks = [null, null, null, null], cat = catAt(0, desks)
+  for (const minute of [720, 1380]) for (const f of [0, 1, 2]) {
+    const c = drawScene(desks, f, [], minute)
+    let n = 0
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (isSnore(c.pixel(x, y))) {
+      n++
+      const inSky = x >= 2 && x <= 125 && y >= 2 && y <= SILL - 1
+      const onCat = x >= cat.x && x < cat.x + CAT_W && y >= cat.y && y < cat.y + CAT_H
+      if (!inSky || onCat) expect([minute, f, x, y]).toEqual([])
+    }
+    const cells = zzzAt(f, desks).reduce((k, z) => k + z.sprite.join('').split('Z').length - 1, 0)
+    expect([minute, f, n]).toEqual([minute, f, cells])
+  }
+  for (const f of frames(P)) expect(count(busy(4), f, isSnore)).toBe(0)
+})
+
+// kills: a snore colour that blends into a sky, the frame, the skyline, the cat or the office
+test('R26 the snore colour is distinct from the sky, walls, skyline, cat, bubbles, shirts and steam', () => {
+  const others = [COLOURS.daySky, COLOURS.nightSky, COLOURS.dawnSky, COLOURS.duskSky, COLOURS.sun, COLOURS.moon,
+    COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow, COLOURS.daySkyline, COLOURS.nightSkyline, COLOURS.unlitWindow,
+    COLOURS.litWindow, COLOURS.cat, COLOURS.catStripe, COLOURS.wonder, COLOURS.steam, PALETTE.B, PALETTE.R, PALETTE.M, ...SHIRTS]
+  expect(others.includes(COLOURS.snore)).toBe(false)
 })
