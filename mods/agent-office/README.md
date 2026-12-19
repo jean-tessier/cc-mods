@@ -4,7 +4,7 @@ Watch the agents of a Claude Code session at work. Each active subagent or
 teammate gets a cubicle in a small pixel-art office: typing when it runs, a
 `!` over its head when it waits, leaning back when idle. It leaves when it
 finishes. A window above the cubicles shows a day or night sky by your local time, behind a city skyline whose windows light up at night;
-the sun crosses it from 06:00 to 18:00 and the moon by night, with a warm dawn and dusk. An office cat strolls along the aisle below the cubicles while anyone works, stopping
+the sun crosses it from 06:00 to 18:00 (or by your latitude's season, below) and the moon by night, with a warm dawn and dusk. An office cat strolls along the aisle below the cubicles while anyone works, stopping
 to wonder at each wall, and naps in the aisle when no one does. Each cubicle earns decor as agents
 work there, and keeps it, per project, across restarts. A legend under the
 picture names each desk's agent and its task; `!` marks one waiting on you.
@@ -12,3 +12,20 @@ picture names each desk's agent and its task; `!` marks one waiting on you.
 Open the pane with `/office`; it also opens by itself when an agent starts.
 The picture needs a terminal that draws inline images; elsewhere its alt
 text and the legend still show.
+
+## Setting your latitude
+
+By default the sun rises at 06:00 and sets at 18:00 all year. Set your
+latitude and the window follows your seasons instead: long summer days, short
+winter ones, reversed south of the equator. Set `latitude` in `/config` (the
+agent-office row), or on the setup screen when you install the mod. It takes
+degrees from −90 to 90, north positive (London is 51.5, Sydney −33.9); beyond
+±65° it counts as ±65°, so there is never a polar day or night. Leave it empty
+to keep the fixed 06:00–18:00 sun.
+
+The latitude is never detected: no IP or HTTP geolocation, no guess from your
+timezone. Only the value you set is used.
+
+Limits: solar noon is taken as 12:00 clock time, so under daylight saving time,
+or far from your timezone's meridian, the sun can be up to about an hour off.
+No refraction correction is applied, so days run short: about 7–15 minutes at most latitudes, up to about an hour near ±65°.

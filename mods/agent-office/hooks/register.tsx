@@ -6,7 +6,8 @@ import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
 import { arrange, MIN_DESKS } from './domain/seating'
 import { drawScene } from './domain/scene'
-import { minuteOfDay } from './domain/clock'
+import { dayOfYear, minuteOfDay } from './domain/clock'
+import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
 import { redraw } from './domain/refresh'
@@ -70,7 +71,7 @@ function startTicking($: EngineInterface) {
   $.clock.every(FLUSH_MS, () => flushTenure($))
 }
 
-export const register: Register = on => {
+export const register: Register = (on, { latitude }) => {
   isTicking = false
   storeKey = undefined
   flushed = '[]'
@@ -104,7 +105,9 @@ export const register: Register = on => {
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame, tenure } = await read($, office)
     const now = await $.clock.now()
-    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, new Date(now).getTimezoneOffset())) // read per draw, so DST is followed
+    const offset = new Date(now).getTimezoneOffset() // read per draw, so DST is followed
+    const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
+    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun)
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
 
     return (
