@@ -1,10 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 import type { Activity, Worker } from '../hooks/domain/worker'
-import { CAT_H, CAT_STEP, CAT_W, catAt } from '../hooks/domain/cat'
+import { CAT_H, CAT_STEP, CAT_W, WONDER_FRAMES, catAt } from '../hooks/domain/cat'
 import { drawOffice } from '../hooks/domain/office'
-import { CAT, COLOURS, PALETTE, SHIRTS } from '../hooks/domain/sprites'
+import { CAT, COLOURS, PALETTE, SHIRTS, WONDER_BUBBLE } from '../hooks/domain/sprites'
 
-const P = 112
+const P = 120
 const w = (activity: Activity): Worker => ({ id: 'a', label: 'Explore', task: 't', activity })
 const busy = (n: number) => Array.from({ length: n }, (_, i) => (i === 0 ? w('working') : null))
 const frames = (n: number) => Array.from({ length: n }, (_, f) => f)
@@ -12,7 +12,8 @@ const frames = (n: number) => Array.from({ length: n }, (_, f) => f)
 // kills: CAT_STEP = 1, or a cat that stands still while someone works
 test('R18 walks while a worker is working: x changes by exactly CAT_STEP', () => {
   expect(CAT_STEP).toBe(2)
-  for (const f of frames(2 * P)) expect(Math.abs(catAt(f + 1, busy(4)).x - catAt(f, busy(4)).x)).toBe(CAT_STEP)
+  for (const f of frames(2 * P)) if (catAt(f + 1, busy(4)).pose !== 'wonder')
+    expect(Math.abs(catAt(f + 1, busy(4)).x - catAt(f, busy(4)).x)).toBe(CAT_STEP)
 })
 
 // kills: y not on the bottom strip, or x running past a wall
@@ -34,13 +35,13 @@ test('R18 turns at each wall and faces its way', () => {
   for (const f of frames(2 * P)) {
     const cat = catAt(f, busy(4))
     expect(catAt(f + P, busy(4))).toEqual(cat)
-    expect(cat.facing).toBe(catAt(f + 1, busy(4)).x > cat.x ? 'right' : 'left')
+    if (cat.pose !== 'wonder') expect(cat.facing).toBe(cat.x > catAt(f + P - 1, busy(4)).x ? 'right' : 'left')
   }
 })
 
 // kills: a pose that ignores frame parity
 test('R18 legs alternate with frame parity', () => {
-  for (const f of frames(P)) expect(catAt(f, busy(4)).pose).toBe(f % 2 ? 'walk-1' : 'walk-0')
+  for (const f of frames(P)) if (catAt(f, busy(4)).pose !== 'wonder') expect(catAt(f, busy(4)).pose).toBe(f % 2 ? 'walk-1' : 'walk-0')
 })
 
 // kills: waiting waking the cat, or a nap where it stands (position depends on the frame)
@@ -54,7 +55,7 @@ test('R18 naps at its fixed spot unless someone is working', () => {
 
 // kills: the cat drawn before the furniture, or not drawn at all
 test('R18 is drawn over the furniture', () => {
-  expect(drawOffice(busy(4), 6).pixel(18, 28)).toBe(COLOURS.cat) // over the chair's base
+  expect(drawOffice(busy(4), 5).pixel(18, 28)).toBe(COLOURS.cat) // over the chair's base
   expect(drawOffice([w('idle')], 0).pixel(6, 29)).toBe(COLOURS.cat) // asleep at the nap spot
 })
 
@@ -83,4 +84,60 @@ test('R18 the nap clears the chair and the floor decor; the walk never covers a 
     })
     expect(counts[0]! > 0 && counts.every(n => n === counts[0])).toBe(true)
   }
+})
+
+const wonders = (desks = busy(4)) => frames(P).filter(f => catAt(f, desks).pose === 'wonder')
+const count = (desks: ReturnType<typeof busy>, f: number, is: (rgb: number) => boolean) => {
+  const c = drawOffice(desks, f)
+  let n = 0
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (is(c.pixel(x, y))) n++
+  return n
+}
+
+// kills: no pause, a pause of the wrong length, or a pause at one end only
+test('R19 stops for WONDER_FRAMES at each end of the walk', () => {
+  expect(WONDER_FRAMES).toBe(4)
+  const fs = wonders()
+  expect(fs.length).toBe(2 * WONDER_FRAMES)
+  const runs = fs.filter((f, i) => fs[i - 1] !== f - 1) // first frame of each run
+  expect(runs.length).toBe(2)
+  for (const start of runs) {
+    const xs = frames(WONDER_FRAMES).map(i => catAt(start + i, busy(4)).x)
+    expect(xs.every(x => x === xs[0])).toBe(true)
+  }
+  expect(runs.map(f => catAt(f, busy(4)).x).sort((a, b) => a - b)).toEqual([4, 128 - CAT_W - 2])
+})
+
+// kills: a cat that turns before it has finished wondering
+test('R19 a wondering cat faces the wall it reached', () => {
+  for (const f of wonders()) expect(catAt(f, busy(4)).facing).toBe(catAt(f, busy(4)).x === 4 ? 'left' : 'right')
+})
+
+// kills: a bubble always on, never on, or clipped by the picture's edge
+test('R19 the ? bubble shows only while wondering, whole, inside the picture', () => {
+  const cells = WONDER_BUBBLE.join('').split('').filter(ch => ch === 'W').length
+  for (const f of frames(P)) {
+    const n = count(busy(4), f, rgb => rgb === COLOURS.wonder)
+    expect(n).toBe(catAt(f, busy(4)).pose === 'wonder' ? cells : 0)
+  }
+})
+
+// kills: the pause computed before the wake check
+test('R19 a napping cat never wonders', () => {
+  for (const desks of [[w('idle')], [w('waiting'), null, null, null], [null, null, null, null]])
+    for (const f of frames(P + 1)) expect(catAt(f, desks).pose).toBe('nap')
+})
+
+// kills: a ? drawn like the !, or one that covers a worker or a ! bubble
+test('R19 the ? is unlike the !, and covers no worker or ! bubble', () => {
+  expect([COLOURS.wonder, COLOURS.cat]).not.toContain(PALETTE.R)
+  expect(SHIRTS.includes(COLOURS.wonder)).toBe(false)
+  expect(COLOURS.wonder === COLOURS.steam || COLOURS.wonder === PALETTE.B).toBe(false)
+  expect(WONDER_BUBBLE.length < 8 && WONDER_BUBBLE[0]!.length < 7).toBe(true) // smaller than the 7x8 !
+  const desks = [w('waiting'), w('working'), w('working'), w('waiting')]
+  const marks = [...SHIRTS.slice(0, 4), PALETTE.A, PALETTE.K, PALETTE.R, PALETTE.B]
+  const fs = wonders(desks)
+  expect(fs.length).toBe(2 * WONDER_FRAMES)
+  for (const f of fs) for (const k of marks) // same parity, cat mid-walk: same workers and ! bubbles
+    expect([k, count(desks, f, rgb => rgb === k)]).toEqual([k, count(desks, f - 28, rgb => rgb === k)])
 })

@@ -3,8 +3,8 @@
 Watch the agents of a Claude Code session at work. Each active subagent or
 teammate gets a cubicle in a small pixel-art office: typing when it runs, a
 `!` over its head when it waits, leaning back when idle. It leaves when it
-finishes. An office cat strolls along the bottom row while anyone works,
-and naps in the corner when no one does. Each cubicle earns decor as agents
+finishes. An office cat strolls along the bottom row while anyone works, stopping
+to wonder at each wall, and naps in the corner when no one does. Each cubicle earns decor as agents
 work there, and keeps it, per project, across restarts. A legend under the
 picture names each desk's agent and its task; `!` marks one waiting on you.
 

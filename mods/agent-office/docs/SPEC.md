@@ -14,7 +14,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 | Desk | One cubicle. The office is an ordered list of desks, each empty (`null`) or holding a worker. |
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
-| Cat | The office cat: walks the bottom of the last row while anyone is `working`, naps otherwise. |
+| Cat | The office cat: walks the bottom of the last row while anyone is `working`, wondering at each wall; naps otherwise. |
 
 ## Rules
 
@@ -86,12 +86,13 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R18 Cat.** While at least one worker is `working`, a ginger cat
   (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth along the bottom of the
   last row: top edge at `height - CAT_H - 1`, x from 4 to `width - CAT_W - 2`
-  and back, `CAT_STEP = 2` px per frame (period 112 frames). It faces the way
-  it walks and its legs alternate with frame parity; its position is a pure
+  and back, `CAT_STEP = 2` px per frame, pausing at each end (R19; period 120
+  frames). It faces the way it walks and its legs alternate with frame parity; its position is a pure
   function of the frame. Otherwise (idle, waiting, empty) it naps curled at a
   fixed spot, (4, `height - 5`), clear of the chair and floor decor. It is drawn
   last, over the furniture, and never covers a worker or a `!` bubble. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
+- **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble over its head, inside the picture and drawn unlike the `!` bubble. A napping cat never wonders.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -131,12 +132,12 @@ export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
 export { CUBICLE, DESKS_PER_ROW }                                       // re-exported from seating.ts
-export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16, R18
+export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16, R18, R19
 
 // hooks/domain/cat.ts
-export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2
-export type Cat = { x: number; y: number; pose: 'walk-0' | 'walk-1' | 'nap'; facing: 'left' | 'right' }
-export function catAt(frame: number, desks: Desks): Cat                 // R18
+export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2, WONDER_FRAMES = 4
+export type Cat = { x: number; y: number; pose: 'walk-0' | 'walk-1' | 'nap' | 'wonder'; facing: 'left' | 'right' }
+export function catAt(frame: number, desks: Desks): Cat                 // R18, R19
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }

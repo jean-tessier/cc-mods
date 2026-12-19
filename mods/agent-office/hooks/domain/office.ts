@@ -1,16 +1,16 @@
 import { Canvas } from './canvas'
 import { CUBICLE, DESKS_PER_ROW } from './seating'
 import type { Desks } from './seating'
-import { catAt } from './cat'
+import { CAT_W, catAt } from './cat'
 import type { Worker } from './worker'
 import { decorate } from './decor'
 import { itemsEarned } from './tenure'
 import type { Tenure } from './tenure'
-import { BUBBLE, CAT, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
+import { BUBBLE, CAT, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING, WONDER_BUBBLE } from './sprites'
 
 export { CUBICLE, DESKS_PER_ROW }
 
-// R7-R9, R14, R16, R18
+// R7-R9, R14, R16, R18, R19
 export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Canvas {
   const c = new Canvas(DESKS_PER_ROW * CUBICLE, Math.ceil(desks.length / DESKS_PER_ROW) * CUBICLE)
   c.fill(0, 0, c.width, c.height, COLOURS.carpet) // slots past the last desk are bare floor
@@ -26,6 +26,8 @@ export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Ca
   const cat = catAt(frame, desks) // last, over the furniture
   const sprite = CAT[cat.pose]
   stamp(c, cat.facing === 'left' ? sprite.map(row => [...row].reverse().join('')) : sprite, cat.x, cat.y, {})
+  if (cat.pose === 'wonder') // over its head, on the wall side, below the workers
+    stamp(c, WONDER_BUBBLE, cat.facing === 'left' ? cat.x : cat.x + CAT_W - WONDER_BUBBLE[0]!.length, cat.y - WONDER_BUBBLE.length, {})
   return c
 }
 
