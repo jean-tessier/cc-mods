@@ -1,3 +1,5 @@
+import type { DeskItem, FloorItem, WallItem } from './decor'
+
 // The art: colours and pixel grids. '.' is transparent; 'S' is the shirt and
 // 'm' the screen, both coloured by the caller.
 
@@ -24,6 +26,12 @@ export const PALETTE: Record<string, number> = {
   B: 0xffffff, R: 0xe53935, // bubble
   L: COLOURS.bezel, l: COLOURS.bezelDark, // monitor
   G: COLOURS.keyboard, g: COLOURS.keys, w: COLOURS.mouse,
+  C: 0x5f9e3a, c: 0xff7eb6, // cactus and its flower
+  y: 0x2f6b5e, Y: 0xfff3a0, // lamp shade, sticky note / lamp glow
+  b: 0x3d5a98, n: 0xb23a48, t: 0xd9c27e, // books, pennant
+  F: 0x5a3a22, f: 0x9fd3f0, // picture frame, sky
+  k: 0x6b7480, X: 0x9aa3ad, // bin, filing cabinet
+  Q: 0x7e57c2, q: 0x5e35b1, // beanbag
 }
 
 // Slim silver monitor; same footprint as before so the screen sits where it did.
@@ -131,3 +139,20 @@ export const BUBBLE = [
   '.MMMMM.',
   '.MM....',
 ]
+
+// R14 decor, keyed by the names in decor.ts. Desk items sit on the desk's left
+// end, wall items pin to the top partition, floor items stand right of the chair.
+export const DECOR: Record<Exclude<DeskItem | WallItem | FloorItem, 'none'>, readonly string[]> = {
+  plant: PLANT,
+  cactus: ['..c..', '..C..', 'C.C..', 'CCC.C', '..CCC', '.ooo.', '.ooo.'],
+  lamp: ['.yyy.', 'yyyyy', '.YYY.', '..l..', '..l..', '..l..', '.lll.'],
+  books: ['.....', '.....', '.bbb.', 'nnnn.', '.tttt', 'bbbb.', 'nnnnn'],
+  photo: ['.....', '.....', 'FFFFF', 'FfffF', 'FPpPF', 'FFFFF', '.F.F.'],
+  note: ['YYY', 'YYY', 'YY.'],
+  picture: ['FFFFF', 'FfffF', 'FpPpF', 'FFFFF'],
+  pennant: ['nnnnn', '.nnn.', '..n..'],
+  ficus: ['.P.p.P.', 'PpPPpPp', '.PPpPP.', 'pPpPPpP', '.PpPpP.', '..PpP..', '...r...', '...r...', '..ooo..', '..ooo..', '..ooo..'],
+  bin: ['kkkkk', '.kBk.', '.kkk.', '.kkk.', '.kkk.'],
+  cabinet: ['XXXXXX', 'XXllXX', 'XXXXXX', 'MMMMMM', 'XXXXXX', 'XXllXX', 'XXXXXX', 'MMMMMM', 'XXXXXX', 'XXllXX', 'XXXXXX'],
+  beanbag: ['..QQQ..', '.QQQQQ.', 'QQqQQQQ', 'QqQQQQQ', '.qqqqq.'],
+}

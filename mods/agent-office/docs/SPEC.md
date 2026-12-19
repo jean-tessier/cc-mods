@@ -52,6 +52,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `No agents at work.` line under the empty office.
+- **R14 Decor.** An occupied cubicle is adorned from its worker's `id`: one
+  desk item (`DESK_DECOR`), one wall item and one floor item (`WALL_DECOR`,
+  `FLOOR_DECOR`, each may be `none`). The pick hashes the id, so it looks
+  random, varies across agents, and never changes for the same agent or
+  between frames. An empty desk has only a plant.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -73,10 +78,16 @@ export class Canvas { constructor(width: number, height: number)
   fill(x: number, y: number, w: number, h: number, rgb: number): void       // clipped
   pixel(x: number, y: number): number }                                   // 0xRRGGBB
 
+// hooks/domain/decor.ts
+export const DESK_DECOR, WALL_DECOR, FLOOR_DECOR                          // item-name catalogs
+export type DeskItem = (typeof DESK_DECOR)[number]                       // likewise WallItem, FloorItem
+export type Decor = { desk: DeskItem; wall: WallItem; floor: FloorItem }
+export function decorate(id: string): Decor                              // R14
+
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
 export const CUBICLE = 32, DESKS_PER_ROW = 4
-export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9
+export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9, R14
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }

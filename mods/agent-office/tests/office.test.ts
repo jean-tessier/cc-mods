@@ -73,6 +73,20 @@ test('R9 working: coffee steams, swaying between frames; idle coffee does not', 
   expect(colours(drawOffice([null], 0), 0).has(COLOURS.steam)).toBe(false)
 })
 
+test('R14 agents decorate their cubicles differently; decor does not animate', () => {
+  const as = (id: string): Worker => ({ ...w('idle'), id })
+  const looks = new Set(Array.from({ length: 12 }, (_, i) => drawOffice([as(`agent-${i}`)], 0).rgba.join()))
+  expect(looks.size).toBeGreaterThan(1)
+  expect(same(drawOffice([as('agent-3')], 0), drawOffice([as('agent-3')], 1))).toBe(true)
+})
+
+test('R14 an empty desk has only a plant: no wall or floor decor', () => {
+  const c = drawOffice([null], 0)
+  expect(c.pixel(26, 1)).toBe(COLOURS.wall)
+  for (let y = 18; y < 31; y++) for (let x = 24; x < 31; x++)
+    expect([COLOURS.carpet, COLOURS.carpetDot].includes(c.pixel(x, y))).toBe(true)
+})
+
 test('R8 every desk has a silver monitor, a keyboard and a mouse', () => {
   const c = drawOffice([w('working'), w('idle'), null, null], 0)
   for (const d of [0, 1, 2]) for (const part of ['bezel', 'keyboard', 'keys', 'mouse'] as const)
