@@ -5,6 +5,7 @@ import { skyAt, type Arc, type SunTimes } from './sky'
 import { COLOURS } from './sprites'
 
 export const WINDOW_H = 24
+export const SILL = WINDOW_H - 3 // the sill row; the cat walks on it (R18)
 
 const BODY = 5
 
@@ -30,7 +31,7 @@ export function drawWindow(minuteOfDay: number, sun?: SunTimes): Canvas {
   drawBody(c, sky.sun, COLOURS.sun)
   drawBody(c, sky.moon, COLOURS.moon)
   drawSkyline(c, sky.tint === COLOURS.daySky, minuteOfDay) // R22, R23: the day city only under the day tint
-  c.fill(0, c.height - 3, c.width, 1, COLOURS.wallTop) // sill
+  c.fill(0, SILL, c.width, 1, COLOURS.wallTop) // sill
   c.fill(0, c.height - 1, c.width, 1, COLOURS.wallShadow)
   return c
 }

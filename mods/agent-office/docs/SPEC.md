@@ -15,7 +15,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
 | Window | The office window: a band of sky above the top row, day or night by local time. |
-| Cat | The office cat: walks the bottom of the last row while anyone is `working`, wondering at each wall; naps otherwise. |
+| Cat | The office cat: walks the windowsill while anyone is `working`, wondering at each end; naps on the sill otherwise. |
 
 ## Rules
 
@@ -36,7 +36,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE`. The
   `AISLE = 8` px below the last row is plain `COLOURS.aisle` floor (no carpet
   dots, no partition), distinct from the carpet, shirts, steam and the cat;
-  nothing but the cat and its `?` bubble is drawn in it. Every pixel is opaque.
+  nothing is drawn in it. Every pixel is opaque.
   The pane's picture is the scene: the window band (R20) stacked above the
   office, `WINDOW_H + officeHeight(desks)` tall (128x128 for the minimum office).
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
@@ -93,17 +93,17 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   office running. At most `FLUSH_MS` of tenure is lost if a session ends
   abruptly.
 - **R18 Cat.** While at least one worker is `working`, a ginger cat
-  (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth along the aisle below the
-  last row (R7), never over a cubicle: top edge at `height - CAT_H - 1`, x from 4 to `width - CAT_W - 2`
+  (`CAT_W` x `CAT_H` = 10 x 6 px) walks back and forth on the windowsill (R20),
+  feet on the sill row: top edge at `SILL - CAT_H` in window coordinates, x from 4 to `width - CAT_W - 2`
   and back, `CAT_STEP = 2` px per frame, pausing at each end (R19; period 120
   frames). It faces the way it walks and its legs alternate with frame parity; its position is a pure
   function of the frame. Otherwise (idle, waiting, empty) it naps curled at a
-  fixed spot in the aisle, (4, `height - 5`), clear of the chair and floor decor. It is drawn
-  last, over the aisle floor, and never covers a worker or a `!` bubble. Its
+  fixed spot on the sill, (4, `SILL - 4`). `drawScene` draws it last, in front
+  of the sky, sun, moon and skyline; the office (`drawOffice`) shows no cat. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
-- **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble beside it, on the room side, inside the aisle and drawn unlike the `!` bubble. A napping cat never wonders.
+- **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble beside it, on the room side, 1 px away, its bottom on the row above the sill, inside the window (x 2..125, y 2..20) and drawn unlike the `!` bubble. A napping cat never wonders.
 - **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
-  top row of cubicles: sky in a partition-grey frame with a sill. Day sky
+  top row of cubicles: sky in a partition-grey frame with a sill (row `SILL`), which carries the cat (R18). Day sky
   (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
   (`COLOURS.nightSky`) otherwise; both distinct from the wall greys. The
   adapter reads `$.clock.now()` and the host's UTC offset each time it draws,
@@ -195,12 +195,12 @@ export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
 export { CUBICLE, DESKS_PER_ROW }                                       // re-exported from seating.ts
-export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16, R18, R19
+export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16: no cat
 
 // hooks/domain/cat.ts
 export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2, WONDER_FRAMES = 4
 export type Cat = { x: number; y: number; pose: 'walk-0' | 'walk-1' | 'nap' | 'wonder'; facing: 'left' | 'right' }
-export function catAt(frame: number, desks: Desks): Cat                 // R18, R19
+export function catAt(frame: number, desks: Desks): Cat                 // R18, R19: window coordinates
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
@@ -225,7 +225,7 @@ export function skyAt(minuteOfDay: number, sun?: SunTimes): Sky          // R20,
 export function sunTimes(latitudeDeg: number, dayOfYear: number): SunTimes // R24: latitude clamped to ±65°
 
 // hooks/domain/window.ts
-export const WINDOW_H = 24
+export const WINDOW_H = 24, SILL = WINDOW_H - 3                          // R20: the sill row, R18: the cat's floor
 export function bodyAt(arc: Arc): [number, number]                     // R21: top-left of the 5x5 body, inside the sky
 export function drawWindow(minuteOfDay: number, sun?: SunTimes): Canvas  // R20-R23, R25: sun passed to skyAt
 
@@ -237,7 +237,7 @@ export function isLit(building: number, cell: number, minuteOfDay: number): bool
 export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
-export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25
+export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25; R18, R19: the cat and its ? on the sill
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
