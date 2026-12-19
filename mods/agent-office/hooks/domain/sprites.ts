@@ -14,7 +14,7 @@ export const COLOURS = {
   desk: 0xb98552, deskTop: 0xd2a06a, deskFront: 0x7c5230,
   screenOff: 0x16181d, screenDim: 0x23364c, screenLit: 0x2d6fb4, screenText: 0xa8dcff,
   steam: 0xdce6ee,
-  cat: 0xd9823b, catStripe: 0xa85a24,
+  cat: 0xd9823b, catStripe: 0xa85a24, wonder: 0xeadfc8,
   bezel: 0xd5dae0, bezelDark: 0x8c949e, keyboard: 0x3a3f48, keys: 0xc4cad2, mouse: 0xeef1f4,
 }
 
@@ -33,7 +33,7 @@ export const PALETTE: Record<string, number> = {
   F: 0x5a3a22, f: 0x9fd3f0, // picture frame, sky
   k: 0x6b7480, X: 0x9aa3ad, // bin, filing cabinet
   Q: 0x7e57c2, q: 0x5e35b1, // beanbag
-  T: COLOURS.cat, d: COLOURS.catStripe, // cat
+  T: COLOURS.cat, d: COLOURS.catStripe, W: COLOURS.wonder, // cat, ? bubble
 }
 
 // Slim silver monitor; same footprint as before so the screen sits where it did.
@@ -159,8 +159,19 @@ export const DECOR: Record<Exclude<DeskItem | WallItem | FloorItem, 'none'>, rea
   beanbag: ['..QQQ..', '.QQQQQ.', 'QQqQQQQ', 'QqQQQQQ', '.qqqqq.'],
 }
 
+// R19 a calm ? : ginger on cream, smaller than the red-on-white ! BUBBLE.
+export const WONDER_BUBBLE = [
+  '.WWW.',
+  'WTTTW',
+  'WWWTW',
+  'WWTWW',
+  'WWWWW',
+  'WWTWW',
+  '.WWW.',
+]
+
 // R18 the office cat, ginger 'T' with darker stripes 'd', facing right (mirrored to face left).
-export const CAT: Record<'walk-0' | 'walk-1' | 'nap', readonly string[]> = {
+export const CAT: Record<'walk-0' | 'walk-1' | 'nap' | 'wonder', readonly string[]> = {
   'walk-0': [
     'T......T.T',
     'T......TTT',
@@ -182,5 +193,13 @@ export const CAT: Record<'walk-0' | 'walk-1' | 'nap', readonly string[]> = {
     '.TdTdTTT',
     'TTTTTTdT',
     'dTTTTTT.',
+  ],
+  wonder: [ // R19 sitting up, looking at the wall
+    '......T.T.',
+    '......TTT.',
+    '......TMT.',
+    '.....TdTT.',
+    '.....TdTT.',
+    'TTTTTTTTT.',
   ],
 }
