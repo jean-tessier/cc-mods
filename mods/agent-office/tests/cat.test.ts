@@ -160,6 +160,11 @@ test('R18 walks and naps in the aisle below the last row, clear of every cubicle
         expect(cat.y >= rows * 32 && cat.y + sprite.length <= c.height).toBe(true)
       }
   }
-  const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS]
+  const others = [COLOURS.carpet, COLOURS.carpetDot, COLOURS.steam, COLOURS.cat, COLOURS.catStripe, ...SHIRTS,
+    COLOURS.wall, COLOURS.wallTop, COLOURS.wallShadow, COLOURS.desk, COLOURS.deskFront]
   expect(others.includes(COLOURS.aisle)).toBe(false)
+  // kills: an aisle grey that reads as a partition face (0x6b6f76 is 65.6 from the wall)
+  const rgb = (k: number) => [k >> 16, (k >> 8) & 0xff, k & 0xff]
+  const far = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]!))
+  for (const face of [COLOURS.wall, COLOURS.wallTop]) expect(far(COLOURS.aisle, face)).toBeGreaterThanOrEqual(80)
 })
