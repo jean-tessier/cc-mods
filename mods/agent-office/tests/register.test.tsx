@@ -2,7 +2,11 @@ import type { AgentInfo } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
-import { MIN_DESKS } from '../hooks/domain/seating'
+import { drawScene } from '../hooks/domain/scene'
+import { minuteOfDay } from '../hooks/domain/clock'
+import { MIN_DESKS, officeHeight } from '../hooks/domain/seating'
+import { WINDOW_H } from '../hooks/domain/window'
+import { COLOURS } from '../hooks/domain/sprites'
 
 const PANE = {
   plugin: 'agent-office',
@@ -17,6 +21,8 @@ const PANE = {
     view: {},
   },
 } as const
+
+const localMinute = (ms: number) => minuteOfDay(ms, new Date(ms).getTimezoneOffset())
 
 // Only the fields the adapter reads; the engine fills the rest.
 const agent = (status: string) =>
@@ -58,6 +64,7 @@ test('the pane draws a picture and a legend line for a running agent, on every s
 })
 
 test('with no agents the pane says so, under the empty office', async ($, on) => {
+  mock.clock(on) // the pane reads the time for the window (R20)
   on('agent.list', () => ({ value: [] }))
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
@@ -133,9 +140,25 @@ test('each tick advances the frame: a working agent is drawn anew, sized to the 
   await clock.advance(500)
   const second = await image()
 
-  // 40 columns over a 128x104 office (three rows and the aisle), cells ~1:2: round(40 * 104 / 128 / 2) = 16 rows
-  expect([first?.columns, first?.rows]).toEqual([40, 16])
+  // 40 columns over a 128x128 picture (the window, three rows and the aisle), cells ~1:2: round(40 * 128 / 128 / 2) = 20 rows
+  expect([first?.columns, first?.rows]).toEqual([40, 20])
   expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
+})
+
+test('R20 the pane draws the window band above the office', async ($, on) => {
+  const utcNoon = 20 * 86_400_000 + 12 * 3_600_000
+  mock.clock(on, { now: utcNoon + new Date(utcNoon).getTimezoneOffset() * 60_000 }) // local noon
+  on('agent.list', () => ({ value: [] }))
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string; width: number; height: number }
+  await ui.unmount()
+
+  expect(source.height).toBe(WINDOW_H + officeHeight(MIN_DESKS))
+  const rgba = (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64(source.rgba)
+  const at = (x: number, y: number) => { const i = (y * source.width + x) * 4; return (rgba[i]! << 16) | (rgba[i + 1]! << 8) | rgba[i + 2]! }
+  expect(at(64, WINDOW_H / 2)).toBe(COLOURS.daySky)
+  expect(rgba.subarray(source.width * WINDOW_H * 4)).toEqual(drawOffice(EMPTY, 0).rgba)
 })
 
 test('a mod loaded mid-session keeps the office refreshing: no session.start, the pane starts the timer', async ($, on) => {
@@ -179,14 +202,15 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
 
   const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, ...Array(MIN_DESKS - 1).fill(null)]
   const frame = 120_000 / 500 // ticks in 2 min at TICK_MS; the exact frame matters, as the cat walks
-  const picture = (tenure: number[]) => (drawOffice(desks, frame, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
+  const picture = (tenure: number[]) => (drawScene(desks, frame, tenure, localMinute(clock.now())).rgba as Uint8Array & { toBase64(): string }).toBase64()
   expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
   expect(source?.rgba === picture([])).toBe(false)
 })
 
 const ROOT = '/projects/a'
 const EMPTY = Array(MIN_DESKS).fill(null)
-const picture = (tenure: number[]) => (drawOffice(EMPTY, 0, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
+// the mocked clock stands at 0
+const picture = (tenure: number[]) => (drawScene(EMPTY, 0, tenure, localMinute(0)).rgba as Uint8Array & { toBase64(): string }).toBase64()
 const startIn = async (root: string, ...[$, on]: Parameters<TestBody>) => {
   on('command.register', () => ({ value: { command: 'office' } }))
   on('session.root', () => ({ value: root }))

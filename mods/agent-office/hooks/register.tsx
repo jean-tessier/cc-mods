@@ -5,7 +5,8 @@ import type { Office } from '../types'
 import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
 import { arrange, MIN_DESKS } from './domain/seating'
-import { drawOffice } from './domain/office'
+import { drawScene } from './domain/scene'
+import { minuteOfDay } from './domain/clock'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
 import { needsRedraw } from './domain/refresh'
@@ -98,7 +99,8 @@ export const register: Register = on => {
     startTicking($)
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame, tenure } = await read($, office)
-    const canvas = drawOffice(desks, frame, tenure)
+    const now = await $.clock.now()
+    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, new Date(now).getTimezoneOffset())) // read per draw, so DST is followed
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
 
     return (

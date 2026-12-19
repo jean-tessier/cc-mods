@@ -14,6 +14,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 | Desk | One cubicle. The office is an ordered list of desks, each empty (`null`) or holding a worker. |
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
+| Window | The office window: a band of sky above the top row, day or night by local time. |
 | Cat | The office cat: walks the bottom of the last row while anyone is `working`, wondering at each wall; naps otherwise. |
 
 ## Rules
@@ -36,6 +37,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `AISLE = 8` px below the last row is plain `COLOURS.aisle` floor (no carpet
   dots, no partition), distinct from the carpet, shirts, steam and the cat;
   nothing but the cat and its `?` bubble is drawn in it. Every pixel is opaque.
+  The pane's picture is the scene: the window band (R20) stacked above the
+  office, `WINDOW_H + officeHeight(desks)` tall (128x128 for the minimum office).
 - **R8 Look.** Each cubicle: carpet floor, grey partition walls on top and
   left, a wooden desk, a silver monitor with a keyboard and mouse, a chair. An occupied desk has a worker
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
@@ -59,7 +62,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   the desk count changed. Otherwise it writes no state. Idle workers, empty desks and a napping cat
   look the same on every frame (R9, R18) and earn no tenure (R15), so an
   office with no working or waiting worker is not redrawn.
-- **R13 Drawing.** The pane draws the picture as one `Image` sized to the
+- **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `No agents at work.` line under the empty office.
@@ -96,6 +99,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   last, over the aisle floor, and never covers a worker or a `!` bubble. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
 - **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble beside it, on the room side, inside the aisle and drawn unlike the `!` bubble. A napping cat never wonders.
+- **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
+  top row of cubicles: sky in a partition-grey frame with a sill. Day sky
+  (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
+  (`COLOURS.nightSky`) otherwise; both distinct from the wall greys. The
+  adapter reads `$.clock.now()` and the host's UTC offset each time it draws,
+  so a DST change is picked up; the domain takes only the minute of the day.
 
 ## Contract (domain, pure TypeScript, no `$`)
 
@@ -150,6 +159,16 @@ export function legend(desks: Desks): LegendLine[]                       // R10
 // hooks/domain/refresh.ts
 export function needsRedraw(prev: Desks, next: Desks): boolean           // R12
 
+// hooks/domain/clock.ts
+export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
+
+// hooks/domain/window.ts
+export const WINDOW_H = 24
+export function drawWindow(minuteOfDay: number): Canvas                  // R20
+
+// hooks/domain/scene.ts
+export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number): Canvas // R7, R20
+
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
 ```
@@ -159,7 +178,8 @@ export function fitPicture(bodyColumns: number, width: number, height: number): 
 Subscribes `session.start` (register `/office`, load tenure (R17), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
-`ui.render` `Pane` `agent-office` (R13). One atom: `office: { desks, frame, tenure }`
+`ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
+local offset for R20). One atom: `office: { desks, frame, tenure }`
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)
