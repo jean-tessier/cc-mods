@@ -15,7 +15,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
 | Window | The office window: a band of sky above the top row, day or night by local time. |
-| Cat | The office cat: walks the windowsill while anyone is `working`, wondering at each end; naps on the sill otherwise. |
+| Cat | The office cat: walks the windowsill while anyone is `working`, wondering at each end; naps on the sill otherwise, snoring. |
 
 ## Rules
 
@@ -45,7 +45,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   with frame parity. `waiting`: a `!` bubble over
   the head, shown on even frames only. `idle`: worker leaning back, monitor
   dim. Empty desk: no worker, monitor off. While no worker is `working`, the
-  picture is identical across frames except for the `!` bubble.
+  picture is identical across frames except for the `!` bubble and the
+  cat's snore (R26).
 - **R10 Legend.** One line per occupied desk, in desk order:
   `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <description>" }`,
   where `<mark>` is `! ` for a `waiting` worker (it matches the bubble) and
@@ -60,9 +61,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   the desk count changed. Otherwise it writes only when the local minute of
   the day (R20) differs from the one it last wrote, the first tick included:
   it then notes the new minute so the pane redraws its sky, without advancing
-  the frame or accruing tenure. Idle workers, empty desks and a napping cat
-  look the same on every frame (R9, R18) and earn no tenure (R15), so an
-  office with no working or waiting worker writes at most once a minute.
+  the frame or accruing tenure. A napping cat snores (R26), so it too
+  advances the frame every tick; as the cat naps whenever no one is
+  `working`, every tick now advances the frame, and an idle or empty office
+  writes every tick rather than at most once a minute. Those frames earn no
+  tenure, as no desk is working (R15).
 - **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
@@ -100,6 +103,14 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   of the sky, sun, moon and skyline; the office (`drawOffice`) shows no cat. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.
 - **R19 Wondering.** At each end of its walk the cat stops for `WONDER_FRAMES = 4` frames, sitting and facing the wall it reached, with a small `?` bubble beside it, on the room side, 1 px away, its bottom on the row above the sill, inside the window (x 2..125, y 2..20) and drawn unlike the `!` bubble. A napping cat never wonders.
+- **R26 Snoring.** While the cat naps (R18), `zzzAt(frame, desks)` gives
+  its snore: z's (`ZZZ`: small, medium, big, in `COLOURS.snore`) rising
+  above and to the right of it, bottom-left to top-right, growing. They cycle
+  with the frame in 3 steps: at `frame % 3` 0 the small z, 1 adds the medium,
+  2 adds the big Z. They stay inside the sky (x 2..125, y 2..20), never over
+  the frame, the sill or the cat. A walking or wondering cat shows none.
+  `COLOURS.snore` is distinct from the sky tints, sun and moon, wall greys,
+  skyline colours, `cat`/`catStripe`, the `?` and `!` colours, shirts and steam.
 - **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
   top row of cubicles: sky in a partition-grey frame with a sill (row `SILL`), which carries the cat (R18). Day sky
   (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
@@ -190,7 +201,7 @@ export function itemsEarned(ms: number): 0 | 1 | 2 | 3                   // R16
 export function parseTenure(v: unknown): Tenure                          // R17
 export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 
-// hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
+// hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]; R26: ZZZ, COLOURS.snore
 // hooks/domain/office.ts
 export { CUBICLE, DESKS_PER_ROW }                                       // re-exported from seating.ts
 export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16: no cat
@@ -199,6 +210,7 @@ export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas
 export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2, WONDER_FRAMES = 4
 export type Cat = { x: number; y: number; pose: 'walk-0' | 'walk-1' | 'nap' | 'wonder'; facing: 'left' | 'right' }
 export function catAt(frame: number, desks: Desks): Cat                 // R18, R19: window coordinates
+export function zzzAt(frame: number, desks: Desks): { sprite: readonly string[]; x: number; y: number }[] // R26: none unless napping
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
@@ -235,7 +247,7 @@ export function isLit(building: number, cell: number, minuteOfDay: number): bool
 export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
-export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25; R18, R19: the cat and its ? on the sill
+export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25; R18, R19: the cat and its ? on the sill; R26: its snore
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
