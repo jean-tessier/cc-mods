@@ -2,6 +2,7 @@ import type { AgentInfo } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
+import { MIN_DESKS } from '../hooks/domain/seating'
 
 const PANE = {
   plugin: 'agent-office',
@@ -132,8 +133,8 @@ test('each tick advances the frame: a working agent is drawn anew, sized to the 
   await clock.advance(500)
   const second = await image()
 
-  // 40 columns over a 128x40 office (one row and the aisle), cells ~1:2: round(40 * 40 / 128 / 2) = 6 rows
-  expect([first?.columns, first?.rows]).toEqual([40, 6])
+  // 40 columns over a 128x104 office (three rows and the aisle), cells ~1:2: round(40 * 104 / 128 / 2) = 16 rows
+  expect([first?.columns, first?.rows]).toEqual([40, 16])
   expect(JSON.stringify(second?.source) === JSON.stringify(first?.source)).toBe(false)
 })
 
@@ -176,7 +177,7 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
   const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string } | undefined
   await ui.unmount()
 
-  const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, null, null, null]
+  const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, ...Array(MIN_DESKS - 1).fill(null)]
   const frame = 120_000 / 500 // ticks in 2 min at TICK_MS; the exact frame matters, as the cat walks
   const picture = (tenure: number[]) => (drawOffice(desks, frame, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
   expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
@@ -184,7 +185,7 @@ test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
 })
 
 const ROOT = '/projects/a'
-const EMPTY = [null, null, null, null]
+const EMPTY = Array(MIN_DESKS).fill(null)
 const picture = (tenure: number[]) => (drawOffice(EMPTY, 0, tenure).rgba as Uint8Array & { toBase64(): string }).toBase64()
 const startIn = async (root: string, ...[$, on]: Parameters<TestBody>) => {
   on('command.register', () => ({ value: { command: 'office' } }))

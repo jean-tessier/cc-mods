@@ -28,8 +28,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   do not move.
 - **R5 Arriving.** New workers, in snapshot order, take the lowest free desk;
   when none is free a desk is appended.
-- **R6 Minimum office.** The office always has at least `MIN_DESKS = 4`
-  desks; trailing empty desks beyond that are removed.
+- **R6 Minimum office.** The office always has at least `MIN_DESKS = 12`
+  desks, three rows of cubicles; trailing empty desks beyond that are removed.
 - **R7 Layout.** Cubicles are `CUBICLE = 32` px square, `DESKS_PER_ROW = 4`
   per row. Picture width = `DESKS_PER_ROW * CUBICLE`; height =
   `officeHeight(desks) = ceil(desks / DESKS_PER_ROW) * CUBICLE + AISLE`. The
@@ -108,7 +108,7 @@ export function toWorker(s: AgentSnapshot): Worker | undefined            // R1,
 
 // hooks/domain/seating.ts
 export type Desks = readonly (Worker | null)[]
-export const MIN_DESKS = 4
+export const MIN_DESKS = 12
 export const CUBICLE = 32, DESKS_PER_ROW = 4, AISLE = 8                 // R7
 export function officeHeight(desks: number): number                     // R7
 export function arrange(prev: Desks, workers: readonly Worker[]): Desks  // R3-R6
