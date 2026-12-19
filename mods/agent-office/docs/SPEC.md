@@ -79,13 +79,15 @@ export class Canvas { constructor(width: number, height: number)
   pixel(x: number, y: number): number }                                   // 0xRRGGBB
 
 // hooks/domain/decor.ts
+export const DESK_DECOR, WALL_DECOR, FLOOR_DECOR                          // item-name catalogs
+export type DeskItem = (typeof DESK_DECOR)[number]                       // likewise WallItem, FloorItem
 export type Decor = { desk: DeskItem; wall: WallItem; floor: FloorItem }
 export function decorate(id: string): Decor                              // R14
 
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]
 // hooks/domain/office.ts
 export const CUBICLE = 32, DESKS_PER_ROW = 4
-export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9
+export function drawOffice(desks: Desks, frame: number): Canvas          // R7-R9, R14
 
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }

@@ -1,3 +1,5 @@
+import type { DeskItem, FloorItem, WallItem } from './decor'
+
 // The art: colours and pixel grids. '.' is transparent; 'S' is the shirt and
 // 'm' the screen, both coloured by the caller.
 
@@ -140,7 +142,7 @@ export const BUBBLE = [
 
 // R14 decor, keyed by the names in decor.ts. Desk items sit on the desk's left
 // end, wall items pin to the top partition, floor items stand right of the chair.
-export const DECOR: Record<string, readonly string[]> = {
+export const DECOR: Record<Exclude<DeskItem | WallItem | FloorItem, 'none'>, readonly string[]> = {
   plant: PLANT,
   cactus: ['..c..', '..C..', 'C.C..', 'CCC.C', '..CCC', '.ooo.', '.ooo.'],
   lamp: ['.yyy.', 'yyyyy', '.YYY.', '..l..', '..l..', '..l..', '.lll.'],
