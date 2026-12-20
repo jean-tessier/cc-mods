@@ -15,7 +15,7 @@ const pick = <T>(xs: readonly T[], random: () => number): T => xs[Math.floor(ran
 
 // R27: exactly one change — replace a filled slot, add to an empty wall/floor, or remove from a filled one.
 export function redecorate(d: Decor, random: () => number): Decor {
-  const extras = (['wall', 'floor'] as const)
+  const extras = ['wall', 'floor'] as const
   const empty = extras.filter(s => d[s] === 'none'), filled = extras.filter(s => d[s] !== 'none')
   const kinds = ['replace', ...(empty.length ? ['add'] : []), ...(filled.length ? ['remove'] : [])]
   const kind = pick(kinds, random)

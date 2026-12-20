@@ -25,7 +25,12 @@ test('R27 add fills an empty wall or floor slot, and never happens when both are
   expect(added.length).toBeGreaterThan(0)
   for (const n of added) { expect(changed(bare, n).length).toBe(1); expect(n.wall !== 'none' || n.floor !== 'none').toBe(true) }
   const full: Decor = { desk: 'plant', wall: 'picture', floor: 'ficus' }
-  for (const n of runs(full)) for (const s of changed(full, n)) expect(full[s] !== 'none').toBe(true)
+  const filled = (d: Decor) => [d.wall, d.floor].filter(i => i !== 'none').length
+  for (const n of runs(full)) { // only replace or remove: one known slot changes, nothing gets filled
+    expect(Object.keys(n).sort()).toEqual(['desk', 'floor', 'wall'])
+    expect(changed(full, n).length).toBe(1)
+    expect(filled(n)).toBeLessThanOrEqual(filled(full))
+  }
 })
 
 test('R27 remove empties a wall or floor slot, never the desk, and never happens when both are empty', () => {
@@ -53,9 +58,9 @@ test('R27 each cubicle changes with chance 1/N per frame: with a seeded random t
 test('R27 a frame without a change keeps every cubicle\'s decor; new desks start from decorate("desk-<i>")', () => {
   const decor: Decor[] = [{ desk: 'photo', wall: 'none', floor: 'bin' }]
   const frozen = Object.freeze([...decor])
-  const next = tickDecor(frozen, 3, 0, Math.random)
+  const next = tickDecor(frozen, 3, 0, () => 0)
   expect(next).toEqual([decor[0], decorate('desk-1'), decorate('desk-2')])
-  expect(tickDecor(frozen, 0, 0, Math.random)).toEqual(decor)
+  expect(tickDecor(frozen, 0, 0, () => 0)).toEqual(decor)
   expect(tickDecor(frozen, 1, 1, () => 0.5)[0]).not.toEqual(decor[0])
   expect(frozen[0]).toEqual({ desk: 'photo', wall: 'none', floor: 'bin' })
 })
