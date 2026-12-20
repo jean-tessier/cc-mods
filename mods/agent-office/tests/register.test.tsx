@@ -4,7 +4,8 @@ import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
 import { drawScene } from '../hooks/domain/scene'
 import { minuteOfDay } from '../hooks/domain/clock'
-import { MIN_DESKS, officeHeight } from '../hooks/domain/seating'
+import { CUBICLE, DESKS_PER_ROW, MIN_DESKS, officeHeight } from '../hooks/domain/seating'
+import { EARN_MS } from '../hooks/domain/tenure'
 import { drawWindow, WINDOW_H } from '../hooks/domain/window'
 import { COLOURS } from '../hooks/domain/sprites'
 
@@ -199,7 +200,7 @@ test('a denied spawn started nothing, so the pane stays closed', async ($, on) =
   expect(opened).toEqual([])
 })
 
-test('working at a desk for 2 minutes earns it a desk item', async ($, on) => {
+test('working at a desk for 2 minutes earns it a desk item', { options: { redecorateEvery: 0 } }, async ($, on) => {
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'office' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -325,4 +326,34 @@ test('a flush that misses its version is retried, conditioned, at the next one',
 
   expect(conditions.length).toBe(2)
   expect(conditions.map(c => typeof c)).toEqual(['number', 'number'])
+})
+
+const FULL = Array(MIN_DESKS).fill(EARN_MS[2]) // every slot earned: every change shows
+
+test('R27 with redecorateEvery 1 every cubicle\'s decor changes on the next frame', { options: { redecorateEvery: 1 } }, async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on, { [`tenure-1:${ROOT}`]: FULL })
+  on('agent.list', () => ({ value: [] }))
+
+  await startIn(ROOT, $, on)
+  await clock.advance(500)
+  const rgba = (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64((await drawn($))!)
+  const hashed = drawScene(EMPTY, 1, FULL, localMinute(clock.now())).rgba
+
+  const cubicle = (px: Uint8Array, i: number) => {
+    const x = (i % DESKS_PER_ROW) * CUBICLE, y = WINDOW_H + Math.floor(i / DESKS_PER_ROW) * CUBICLE
+    return Array.from({ length: CUBICLE }, (_, r) => px.subarray(((y + r) * 128 + x) * 4, ((y + r) * 128 + x + CUBICLE) * 4).join()).join()
+  }
+  for (let i = 0; i < MIN_DESKS; i++) expect(cubicle(rgba, i) === cubicle(hashed, i)).toBe(false)
+})
+
+test('R28 with redecorateEvery 0 the office after many frames is the hashed decor', { options: { redecorateEvery: 0 } }, async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on, { [`tenure-1:${ROOT}`]: FULL })
+  on('agent.list', () => ({ value: [] }))
+
+  await startIn(ROOT, $, on)
+  await clock.advance(30_000)
+
+  expect(await drawn($)).toBe((drawScene(EMPTY, 60, FULL, localMinute(clock.now())).rgba as Uint8Array & { toBase64(): string }).toBase64())
 })

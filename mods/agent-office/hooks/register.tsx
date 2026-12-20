@@ -10,6 +10,7 @@ import { dayOfYear, minuteOfDay } from './domain/clock'
 import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
+import { changeChance, tickDecor } from './domain/redecor'
 import { fitPicture } from './domain/picture'
 
 const PANE = 'agent-office'
@@ -20,8 +21,8 @@ const FLUSH_MS = 60_000
 // Change the tag when the office's fields change.
 const office = atom(
   { plugin: 'agent-office', key: 'office' } as const,
-  { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [] } as Office,
-  { shape: 'office-4' },
+  { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [], decor: [] } as Office,
+  { shape: 'office-5' },
 )
 
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
@@ -52,7 +53,7 @@ async function flushTenure($: EngineInterface) {
   } catch {} // a missed version or a refused write retries at the next flush
 }
 
-function startTicking($: EngineInterface) {
+function startTicking($: EngineInterface, chance: number) {
   if (isTicking) return
   isTicking = true
   $.clock.every(TICK_MS, async () => {
@@ -62,12 +63,16 @@ function startTicking($: EngineInterface) {
     const prev = await read($, office)
     const desks = arrange(prev.desks, workers)
     // R12: every tick advances the frame; the pane redraws and reads the clock for its sky (R20)
-    await update($, office, () => ({ desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS) }))
+    await update($, office, () => ({
+      desks, frame: prev.frame + 1, tenure: accrue(prev.tenure, desks, TICK_MS),
+      decor: tickDecor(prev.decor, desks.length, chance, Math.random), // R27: session-only, never stored
+    }))
   })
   $.clock.every(FLUSH_MS, () => flushTenure($))
 }
 
-export const register: Register = (on, { latitude }) => {
+export const register: Register = (on, { latitude, redecorateEvery }) => {
+  const chance = changeChance(redecorateEvery) // R28
   isTicking = false
   storeKey = undefined
   flushed = '[]'
@@ -76,7 +81,7 @@ export const register: Register = (on, { latitude }) => {
     await $.command.register({ name: 'office', description: 'Show the active agents in a pixel-art office' })
 
     await loadTenure($)
-    startTicking($)
+    startTicking($, chance)
 
     return next(e)
   })
@@ -90,20 +95,20 @@ export const register: Register = (on, { latitude }) => {
   on('agent.spawn', async ($, e, next) => {
     const spawned = await next(e)
     if (spawned.deny) return spawned
-    startTicking($)
+    startTicking($, chance)
     await $.ui.open({ id: PANE, title: TITLE })
 
     return spawned
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    startTicking($)
+    startTicking($, chance)
     const { Box, Text, Image } = $.ui.resolve(e)
-    const { desks, frame, tenure } = await read($, office)
+    const { desks, frame, tenure, decor } = await read($, office)
     const now = await $.clock.now()
     const offset = new Date(now).getTimezoneOffset() // read per draw, so DST is followed
     const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
-    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun)
+    const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun, decor)
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
 
     return (

@@ -54,8 +54,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
-  adapter reads `$.agent.list()`, arranges the office, advances the frame
-  and accrues tenure. Every tick writes, so the pane redraws each tick and
+  adapter reads `$.agent.list()`, arranges the office, advances the frame,
+  accrues tenure and redecorates (R27, R28). Every tick writes, so the pane redraws each tick and
   reads the clock for its sky (R20): working and waiting workers animate
   (R9), and with no one `working` the cat naps and snores (R26). Ticks with
   no `working` desk earn no tenure (R15).
@@ -66,8 +66,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item
   (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
-  so it looks random, varies across cubicles, and never changes between
-  frames. It shows only the items the cubicle has earned (R16). The coffee mug
+  so it looks random, varies across cubicles, and changes between frames only
+  by redecorating (R27). It shows only the items the cubicle has earned (R16). The coffee mug
   belongs to the worker: an empty desk has none.
 - **R15 Tenure.** Each desk index has a tenure: the working time earned
   there. Each tick, a desk whose worker is `working` gains the tick's ms;
@@ -113,12 +113,15 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   random)` is one frame: it returns `max(decor.length, desks)` cubicles, entry i
   being `decor[i]`, else `decorate("desk-<i>")` (R14), and each independently
   redecorates when `random() < chance`. It never mutates its input; with chance
-  0 nothing changes.
+  0 nothing changes. Each tick (R12) applies `tickDecor` to the session's decor
+  with R28's chance; `drawOffice` draws entry i, else the hashed decor. Decor
+  lives for the session only, never in `$.store`; R16 still gates what shows.
 - **R28 Redecorating rate.** `changeChance(meanFrames)` is the per-frame chance
   of R27: `1 / meanFrames` for a finite number ≥ 1, so a cubicle changes on
   average once every `meanFrames` frames; `0` for 0 (never); otherwise (unset,
   non-numeric, non-finite, negative, below 1) `1 / DEFAULT_MEAN_FRAMES`, 1200
-  frames (10 min at 500 ms a frame).
+  frames (10 min at 500 ms a frame). The plugin's `userConfig` number
+  `redecorateEvery` (default 1200) is the `meanFrames` the adapter passes.
 - **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
   top row of cubicles: sky in a partition-grey frame with a sill (row `SILL`), which carries the cat (R18). Day sky
   (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
@@ -218,7 +221,7 @@ export function mergeTenure(a: Tenure, b: Tenure): Tenure                // R17
 // hooks/domain/sprites.ts  — palette + sprite grids as strings, SHIRTS: readonly number[]; R26: ZZZ, COLOURS.snore
 // hooks/domain/office.ts
 export { CUBICLE, DESKS_PER_ROW }                                       // re-exported from seating.ts
-export function drawOffice(desks: Desks, frame: number, tenure?: Tenure): Canvas // R7-R9, R14, R16: no cat
+export function drawOffice(desks: Desks, frame: number, tenure?: Tenure, decor?: readonly Decor[]): Canvas // R7-R9, R14, R16, R27: no cat
 
 // hooks/domain/cat.ts
 export const CAT_W = 10, CAT_H = 6, CAT_STEP = 2, WONDER_FRAMES = 4
@@ -257,7 +260,7 @@ export function isLit(building: number, cell: number, minuteOfDay: number): bool
 export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
-export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes): Canvas // R7, R20, R25; R18, R19: the cat and its ? on the sill; R26: its snore
+export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes, decor?: readonly Decor[]): Canvas // R7, R20, R25, R27; R18, R19: the cat and its ? on the sill; R26: its snore
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
@@ -270,7 +273,8 @@ R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
 local offset for R20; with `options.latitude`
-set it passes R24's sun for the local day, R25). One atom: `office: { desks, frame, tenure }` (shape `office-4`)
+set it passes R24's sun for the local day, R25; the tick passes
+`changeChance(options.redecorateEvery)`, R28). One atom: `office: { desks, frame, tenure, decor }` (shape `office-5`)
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)
