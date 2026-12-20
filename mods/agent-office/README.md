@@ -37,3 +37,16 @@ Now and then a cubicle swaps, adds or removes an item of decor. Set
 frames (½ s each) between changes in one cubicle. The default, 1200, is about
 every 10 minutes; 0 never redecorates. Changes last for the session only; a
 restart brings back each cubicle's usual decor.
+
+## Per-project settings
+
+A project can set its own `redecorateEvery` in `.claude/agent-office.json` at
+its root, which wins over your `/config` value (even a locked one) for that
+project:
+
+```json
+{ "redecorateEvery": 0 }
+```
+
+The file is read once, when the session starts. A missing or malformed file is
+ignored, as is a value that is not 0 or a number ≥ 1; other keys are ignored.

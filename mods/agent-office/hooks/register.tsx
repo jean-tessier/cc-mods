@@ -12,6 +12,7 @@ import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
 import { changeChance, tickDecor } from './domain/redecor'
 import { fitPicture } from './domain/picture'
+import { repoSettings } from './domain/settings'
 
 const PANE = 'agent-office'
 const TITLE = 'Agent office'
@@ -31,6 +32,7 @@ const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 let isTicking = false
 let storeKey: string | undefined // read once per load: a /cd mid-session does not move this office's tenure until the mod reloads
 let flushed = '[]'
+let chance = 0 // R28, R29: set at load from the options, then at session start from the repo file
 
 const keyOf = async ($: EngineInterface) => (storeKey ??= `tenure-1:${await $.session.root()}`)
 
@@ -53,7 +55,7 @@ async function flushTenure($: EngineInterface) {
   } catch {} // a missed version or a refused write retries at the next flush
 }
 
-function startTicking($: EngineInterface, chance: number) {
+function startTicking($: EngineInterface) {
   if (isTicking) return
   isTicking = true
   $.clock.every(TICK_MS, async () => {
@@ -72,7 +74,7 @@ function startTicking($: EngineInterface, chance: number) {
 }
 
 export const register: Register = (on, { latitude, redecorateEvery }) => {
-  const chance = changeChance(redecorateEvery) // R28
+  chance = changeChance(redecorateEvery) // R28
   isTicking = false
   storeKey = undefined
   flushed = '[]'
@@ -81,7 +83,12 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     await $.command.register({ name: 'office', description: 'Show the active agents in a pixel-art office' })
 
     await loadTenure($)
-    startTicking($, chance)
+    let raw: unknown
+    try {
+      raw = JSON.parse(await $.fs.read(`${await $.session.root()}/.claude/agent-office.json`))
+    } catch {} // R29: a missing, unreadable or malformed repo file is ignored
+    chance = changeChance({ redecorateEvery, ...repoSettings(raw) }.redecorateEvery)
+    startTicking($)
 
     return next(e)
   })
@@ -95,14 +102,14 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
   on('agent.spawn', async ($, e, next) => {
     const spawned = await next(e)
     if (spawned.deny) return spawned
-    startTicking($, chance)
+    startTicking($)
     await $.ui.open({ id: PANE, title: TITLE })
 
     return spawned
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    startTicking($, chance)
+    startTicking($)
     const { Box, Text, Image } = $.ui.resolve(e)
     const { desks, frame, tenure, decor } = await read($, office)
     const now = await $.clock.now()

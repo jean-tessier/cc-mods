@@ -121,7 +121,14 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   average once every `meanFrames` frames; `0` for 0 (never); otherwise (unset,
   non-numeric, non-finite, negative, below 1) `1 / DEFAULT_MEAN_FRAMES`, 1200
   frames (10 min at 500 ms a frame). The plugin's `userConfig` number
-  `redecorateEvery` (default 1200) is the `meanFrames` the adapter passes.
+  `redecorateEvery` (default 1200) is the `meanFrames` the adapter passes, unless R29 overrides it.
+- **R29 Per-project settings.** `repoSettings(raw)` keeps `redecorateEvery`
+  from a parsed `<project root>/.claude/agent-office.json` when it is 0 or a
+  finite number ≥ 1 (`isMeanFrames`), and drops it otherwise; other keys and
+  non-object input give `{}`. Precedence, lowest first: the manifest default,
+  the user's options, the repo file, which wins even over a locked setting. The
+  adapter reads the file once at `session.start`; a missing or unreadable file
+  or bad JSON is ignored. Nothing is logged and nothing throws.
 - **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
   top row of cubicles: sky in a partition-grey frame with a sill (row `SILL`), which carries the cat (R18). Day sky
   (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
@@ -207,8 +214,12 @@ export function decorate(id: string): Decor                              // R14
 // hooks/domain/redecor.ts
 export const DEFAULT_MEAN_FRAMES = 1200                                  // R28
 export function changeChance(meanFrames: unknown): number                // R28: 1/N, 0 for 0, else 1/1200
+export const isMeanFrames: (n: unknown) => n is number                   // R28, R29: 0 or finite ≥ 1
 export function redecorate(d: Decor, random: () => number): Decor        // R27: exactly one change
 export function tickDecor(decor: readonly Decor[], desks: number, chance: number, random: () => number): Decor[] // R27
+
+// hooks/domain/settings.ts
+export function repoSettings(raw: unknown): { redecorateEvery?: number } // R29
 
 // hooks/domain/tenure.ts
 export type Tenure = readonly number[]                                   // working ms per desk index
@@ -268,13 +279,13 @@ export function fitPicture(bodyColumns: number, width: number, height: number): 
 
 ## Adapter (`hooks/register.tsx`)
 
-Subscribes `session.start` (register `/office`, load tenure (R17), start the
+Subscribes `session.start` (register `/office`, load tenure (R17), read the repo file (R29), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
 local offset for R20; with `options.latitude`
 set it passes R24's sun for the local day, R25; the tick passes
-`changeChance(options.redecorateEvery)`, R28). One atom: `office: { desks, frame, tenure, decor }` (shape `office-5`)
+`changeChance` of the R29 `redecorateEvery`, R28). One atom: `office: { desks, frame, tenure, decor }` (shape `office-5`)
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)

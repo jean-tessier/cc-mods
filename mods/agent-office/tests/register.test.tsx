@@ -329,6 +329,10 @@ test('a flush that misses its version is retried, conditioned, at the next one',
 })
 
 const FULL = Array(MIN_DESKS).fill(EARN_MS[2]) // every slot earned: every change shows
+const cubicle = (px: Uint8Array, i: number) => {
+  const x = (i % DESKS_PER_ROW) * CUBICLE, y = WINDOW_H + Math.floor(i / DESKS_PER_ROW) * CUBICLE
+  return Array.from({ length: CUBICLE }, (_, r) => px.subarray(((y + r) * 128 + x) * 4, ((y + r) * 128 + x + CUBICLE) * 4).join()).join()
+}
 
 test('R27 with redecorateEvery 1 every cubicle\'s decor changes on the next frame', { options: { redecorateEvery: 1 } }, async ($, on) => {
   const clock = mock.clock(on)
@@ -340,10 +344,6 @@ test('R27 with redecorateEvery 1 every cubicle\'s decor changes on the next fram
   const rgba = (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64((await drawn($))!)
   const hashed = drawScene(EMPTY, 1, FULL, localMinute(clock.now())).rgba
 
-  const cubicle = (px: Uint8Array, i: number) => {
-    const x = (i % DESKS_PER_ROW) * CUBICLE, y = WINDOW_H + Math.floor(i / DESKS_PER_ROW) * CUBICLE
-    return Array.from({ length: CUBICLE }, (_, r) => px.subarray(((y + r) * 128 + x) * 4, ((y + r) * 128 + x + CUBICLE) * 4).join()).join()
-  }
   for (let i = 0; i < MIN_DESKS; i++) expect(cubicle(rgba, i) === cubicle(hashed, i)).toBe(false)
 })
 
@@ -357,3 +357,42 @@ test('R28 with redecorateEvery 0 the office after many frames is the hashed deco
 
   expect(await drawn($)).toBe((drawScene(EMPTY, 60, FULL, localMinute(clock.now())).rgba as Uint8Array & { toBase64(): string }).toBase64())
 })
+
+const REPO_FILE = `${ROOT}/.claude/agent-office.json`
+const repoFile = (on: Parameters<TestBody>[1], text: string | undefined) =>
+  on('fs.read', { path: REPO_FILE }, () => text === undefined ? { deny: 'ENOENT' } : { value: text })
+const startWith = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], text: string | undefined) => {
+  const clock = mock.clock(on)
+  mock.store(on, { [`tenure-1:${ROOT}`]: FULL })
+  on('agent.list', () => ({ value: [] }))
+  repoFile(on, text)
+  await startIn(ROOT, $, on)
+  return clock
+}
+// after 60 frames, the office still shows the hashed decor: nothing redecorated
+const stillHashed = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], text: string | undefined) => {
+  const clock = await startWith($, on, text)
+  await clock.advance(30_000)
+  return (await drawn($)) === (drawScene(EMPTY, 60, FULL, localMinute(clock.now())).rgba as Uint8Array & { toBase64(): string }).toBase64()
+}
+
+test('R29 a repo file with redecorateEvery 1 overrides the user\'s 0: every cubicle changes on the next frame', { options: { redecorateEvery: 0 } }, async ($, on) => {
+  const clock = await startWith($, on, '{"redecorateEvery": 1}')
+  await clock.advance(500)
+  const rgba = (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64((await drawn($))!)
+  const hashed = drawScene(EMPTY, 1, FULL, localMinute(clock.now())).rgba
+  for (let i = 0; i < MIN_DESKS; i++) expect(cubicle(rgba, i) === cubicle(hashed, i)).toBe(false)
+})
+
+test('R29 a repo file with redecorateEvery 0 overrides the user\'s 1: the office after many frames is the hashed decor', { options: { redecorateEvery: 1 } }, async ($, on) => {
+  expect(await stillHashed($, on, '{"redecorateEvery": 0}')).toBe(true)
+})
+
+test('R29 with no repo file the user\'s redecorateEvery stands', { options: { redecorateEvery: 0 } }, async ($, on) => {
+  expect(await stillHashed($, on, undefined)).toBe(true)
+})
+
+for (const text of ['{"redecorateEvery": -3}', '{redecorateEvery: 1', '"just a string"'])
+  test(`R29 an invalid repo value or malformed JSON falls back to the user's value: ${text}`, { options: { redecorateEvery: 0 } }, async ($, on) => {
+    expect(await stillHashed($, on, text)).toBe(true)
+  })
