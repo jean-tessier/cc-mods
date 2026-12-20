@@ -3,20 +3,21 @@ import { CUBICLE, DESKS_PER_ROW, officeHeight } from './seating'
 import type { Desks } from './seating'
 import type { Worker } from './worker'
 import { decorate } from './decor'
+import type { Decor } from './decor'
 import { itemsEarned } from './tenure'
 import type { Tenure } from './tenure'
 import { BUBBLE, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
 
 export { CUBICLE, DESKS_PER_ROW }
 
-// R7-R9, R14, R16
-export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Canvas {
+// R7-R9, R14, R16; R27: a cubicle without a redecorated entry keeps its hashed decor
+export function drawOffice(desks: Desks, frame: number, tenure: Tenure = [], decor?: readonly Decor[]): Canvas {
   const c = new Canvas(DESKS_PER_ROW * CUBICLE, officeHeight(desks.length))
   c.fill(0, 0, c.width, c.height, COLOURS.carpet) // slots past the last desk are bare floor
   for (let py = 0; py < c.height; py += 4)
     for (let px = (py % 8) / 2; px < c.width; px += 4) c.fill(px, py, 1, 1, COLOURS.carpetDot)
   desks.forEach((worker, i) =>
-    drawCubicle(c, (i % DESKS_PER_ROW) * CUBICLE, Math.floor(i / DESKS_PER_ROW) * CUBICLE, worker, SHIRTS[i % SHIRTS.length]!, frame, i, tenure[i] ?? 0))
+    drawCubicle(c, (i % DESKS_PER_ROW) * CUBICLE, Math.floor(i / DESKS_PER_ROW) * CUBICLE, worker, SHIRTS[i % SHIRTS.length]!, frame, i, tenure[i] ?? 0, decor?.[i] ?? decorate(`desk-${i}`)))
   for (let y = 0; y < c.height; y += CUBICLE) { // closing partition on the right edge
     c.fill(c.width - 2, y, 2, CUBICLE, COLOURS.wall)
     c.fill(c.width - 2, y, 1, CUBICLE, COLOURS.wallShadow)
@@ -25,7 +26,7 @@ export function drawOffice(desks: Desks, frame: number, tenure: Tenure = []): Ca
   return c
 }
 
-function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shirt: number, frame: number, i: number, ms: number) {
+function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shirt: number, frame: number, i: number, ms: number, decor: Decor) {
   const k = COLOURS
   c.fill(x, y + 4, CUBICLE, 1, k.wallShadow)
   c.fill(x + 3, y, 1, CUBICLE, k.wallShadow)
@@ -51,7 +52,6 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   stamp(c, KEYBOARD, x + 13, y + 12, {})
   stamp(c, MOUSE, x + 24, y + 12, {})
   const earned = itemsEarned(ms) // the desk owns its decor; empty or not, it shows what it has earned
-  const decor = decorate(`desk-${i}`)
   if (earned >= 1) stamp(c, DECOR[decor.desk], x + 5, y + 4, {})
   if (earned >= 2 && decor.wall !== 'none') stamp(c, DECOR[decor.wall], x + 25, y, {})
   const floor = earned < 3 || decor.floor === 'none' ? [] : DECOR[decor.floor]

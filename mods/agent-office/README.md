@@ -29,3 +29,11 @@ timezone. Only the value you set is used.
 Limits: solar noon is taken as 12:00 clock time, so under daylight saving time,
 or far from your timezone's meridian, the sun can be up to about an hour off.
 No refraction correction is applied, so days run short: about 7–15 minutes at most latitudes, up to about an hour near ±65°.
+
+## Redecorating
+
+Now and then a cubicle swaps, adds or removes an item of decor. Set
+`redecorateEvery` in `/config` (the agent-office row): the average number of
+frames (½ s each) between changes in one cubicle. The default, 1200, is about
+every 10 minutes; 0 never redecorates. Changes last for the session only; a
+restart brings back each cubicle's usual decor.
