@@ -104,6 +104,21 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   the frame, the sill or the cat. A walking or wondering cat shows none.
   `COLOURS.snore` is distinct from the sky tints, sun and moon, wall greys,
   skyline colours, `cat`/`catStripe`, the `?` and `!` colours, shirts and steam.
+- **R27 Redecorating.** `redecorate(decor, random)` makes exactly one change,
+  its kind picked uniformly among those allowed: **replace** a filled slot's
+  item with a different one from the same catalogue (always allowed: the desk
+  is never empty); **add** a non-`none` item to an empty wall or floor slot
+  (only if one is empty); **remove** a wall or floor item, making it `none`
+  (only if one is filled; never the desk). `tickDecor(decor, desks, chance,
+  random)` is one frame: it returns `max(decor.length, desks)` cubicles, entry i
+  being `decor[i]`, else `decorate("desk-<i>")` (R14), and each independently
+  redecorates when `random() < chance`. It never mutates its input; with chance
+  0 nothing changes.
+- **R28 Redecorating rate.** `changeChance(meanFrames)` is the per-frame chance
+  of R27: `1 / meanFrames` for a finite number ≥ 1, so a cubicle changes on
+  average once every `meanFrames` frames; `0` for 0 (never); otherwise (unset,
+  non-numeric, non-finite, negative, below 1) `1 / DEFAULT_MEAN_FRAMES`, 1200
+  frames (10 min at 500 ms a frame).
 - **R20 Window.** A `WINDOW_H = 24` px band, the picture's width, above the
   top row of cubicles: sky in a partition-grey frame with a sill (row `SILL`), which carries the cat (R18). Day sky
   (`COLOURS.daySky`) from 06:00 up to 18:00 local time, night sky
@@ -185,6 +200,12 @@ export const DESK_DECOR, WALL_DECOR, FLOOR_DECOR                          // ite
 export type DeskItem = (typeof DESK_DECOR)[number]                       // likewise WallItem, FloorItem
 export type Decor = { desk: DeskItem; wall: WallItem; floor: FloorItem }
 export function decorate(id: string): Decor                              // R14
+
+// hooks/domain/redecor.ts
+export const DEFAULT_MEAN_FRAMES = 1200                                  // R28
+export function changeChance(meanFrames: unknown): number                // R28: 1/N, 0 for 0, else 1/1200
+export function redecorate(d: Decor, random: () => number): Decor        // R27: exactly one change
+export function tickDecor(decor: readonly Decor[], desks: number, chance: number, random: () => number): Decor[] // R27
 
 // hooks/domain/tenure.ts
 export type Tenure = readonly number[]                                   // working ms per desk index
