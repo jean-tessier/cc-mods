@@ -11,7 +11,7 @@ import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend } from './domain/legend'
 import { changeChance, tickDecor } from './domain/redecor'
-import { fitPicture } from './domain/picture'
+import { fitPicture, pictureSource } from './domain/picture'
 import { repoSettings } from './domain/settings'
 
 const PANE = 'agent-office'
@@ -121,7 +121,7 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     return (
       <Box flexDirection="column">
         <Image
-          source={{ rgba: (canvas.rgba as Uint8Array & { toBase64(): string }).toBase64(), width: canvas.width, height: canvas.height }}
+          source={pictureSource(canvas)}
           columns={columns}
           rows={rows}
           alt="Office"
