@@ -3,10 +3,13 @@ import { decorate, DESK_DECOR, FLOOR_DECOR, WALL_DECOR, type Decor } from './dec
 // R28: a cubicle changes on average once every DEFAULT_MEAN_FRAMES frames (10 min at 500 ms).
 export const DEFAULT_MEAN_FRAMES = 1200
 
+// R28: 0 (never) or a finite number of frames ≥ 1.
+export const isMeanFrames = (n: unknown): n is number =>
+  n === 0 || (typeof n === 'number' && Number.isFinite(n) && n >= 1)
+
 export function changeChance(meanFrames: unknown): number {
   if (meanFrames === 0) return 0
-  const ok = typeof meanFrames === 'number' && Number.isFinite(meanFrames) && meanFrames >= 1
-  return 1 / (ok ? meanFrames : DEFAULT_MEAN_FRAMES)
+  return 1 / (isMeanFrames(meanFrames) ? meanFrames : DEFAULT_MEAN_FRAMES)
 }
 
 const CATALOGUE = { desk: DESK_DECOR, wall: WALL_DECOR, floor: FLOOR_DECOR } as const
