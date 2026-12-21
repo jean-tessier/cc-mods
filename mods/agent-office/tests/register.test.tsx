@@ -8,6 +8,7 @@ import { CUBICLE, DESKS_PER_ROW, MIN_DESKS, officeHeight } from '../hooks/domain
 import { EARN_MS } from '../hooks/domain/tenure'
 import { drawWindow, WINDOW_H } from '../hooks/domain/window'
 import { COLOURS } from '../hooks/domain/sprites'
+import { decodePng } from './decodePng'
 
 const PANE = {
   plugin: 'agent-office',
@@ -22,6 +23,13 @@ const PANE = {
     view: {},
   },
 } as const
+
+// The pixels of the pane's Image, decoded from the PNG it was handed (R30).
+const pixels = (image: { props: { source?: unknown } } | undefined) => {
+  const { png } = image?.props.source as { png: string }
+  const { rgba, width, height } = decodePng((Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64(png))
+  return { rgba: (rgba as Uint8Array & { toBase64(): string }).toBase64(), width, height }
+}
 
 const localMinute = (ms: number) => minuteOfDay(ms, new Date(ms).getTimezoneOffset())
 
@@ -62,6 +70,19 @@ test('the pane draws a picture and a legend line for a running agent, on every s
     expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeUndefined()
     await ui.unmount()
   }
+})
+
+test('R30 the pane hands its Image a PNG of the scene', async ($, on) => {
+  const clock = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const image = await ui.find({ type: 'Image' })
+  await ui.unmount()
+
+  expect(Object.keys(image?.props.source as object)).toEqual(['png'])
+  const scene = drawScene(EMPTY, 0, [], localMinute(clock.now()))
+  expect(pixels(image)).toEqual({ rgba: (scene.rgba as Uint8Array & { toBase64(): string }).toBase64(), width: scene.width, height: scene.height })
 })
 
 test('with no agents the pane says so, under the empty office', async ($, on) => {
@@ -136,7 +157,7 @@ test('R20 the pane draws the window band above the office', async ($, on) => {
   on('agent.list', () => ({ value: [] }))
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string; width: number; height: number }
+  const source = pixels(await ui.find({ type: 'Image' }))
   await ui.unmount()
 
   expect(source.height).toBe(WINDOW_H + officeHeight(MIN_DESKS))
@@ -153,7 +174,7 @@ async function bandAt($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], h
   mock.clock(on, { now: utc + new Date(utc).getTimezoneOffset() * 60_000 })
   on('agent.list', () => ({ value: [] }))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string; width: number }
+  const source = pixels(await ui.find({ type: 'Image' }))
   await ui.unmount()
   return (Uint8Array as unknown as { fromBase64(s: string): Uint8Array }).fromBase64(source.rgba).subarray(0, source.width * WINDOW_H * 4)
 }
@@ -210,14 +231,14 @@ test('working at a desk for 2 minutes earns it a desk item', { options: { redeco
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(120_000)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string } | undefined
+  const source = pixels(await ui.find({ type: 'Image' }))
   await ui.unmount()
 
   const desks = [{ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' as const }, ...Array(MIN_DESKS - 1).fill(null)]
   const frame = 120_000 / 500 // ticks in 2 min at TICK_MS; the exact frame matters, as the cat walks
   const picture = (tenure: number[]) => (drawScene(desks, frame, tenure, localMinute(clock.now())).rgba as Uint8Array & { toBase64(): string }).toBase64()
-  expect(source?.rgba).toBe(picture([120_000, 0, 0, 0]))
-  expect(source?.rgba === picture([])).toBe(false)
+  expect(source.rgba).toBe(picture([120_000, 0, 0, 0]))
+  expect(source.rgba === picture([])).toBe(false)
 })
 
 const ROOT = '/projects/a'
@@ -232,9 +253,9 @@ const startIn = async (root: string, ...[$, on]: Parameters<TestBody>) => {
 }
 const drawn = async ($: Parameters<TestBody>[0]) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const source = (await ui.find({ type: 'Image' }))?.props.source as { rgba: string } | undefined
+  const source = pixels(await ui.find({ type: 'Image' }))
   await ui.unmount()
-  return source?.rgba
+  return source.rgba
 }
 
 test('a stored tenure decorates the office after a restart', async ($, on) => {

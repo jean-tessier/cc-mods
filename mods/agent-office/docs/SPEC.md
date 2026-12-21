@@ -63,6 +63,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `No agents at work.` line under the empty office.
+- **R30 Picture source.** The `Image` is handed `pictureSource(canvas)`: an
+  8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
+  the terminal protocol's 4096-character chunk, so each tick sends one short
+  command: the raw pixels took 20 chunks and Ghostty flashed the picture. A
+  canvas of more than 256 colours, which no scene reaches, is handed over as
+  raw `rgba` instead.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item
   (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
@@ -275,6 +281,10 @@ export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfD
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
+export function pictureSource(canvas: Canvas): { png: string } | { rgba: string; width: number; height: number } // R30, base64
+
+// hooks/domain/png.ts
+export function encodePng(canvas: Canvas): Uint8Array | undefined          // R30: undefined over 256 colours
 ```
 
 ## Adapter (`hooks/register.tsx`)
