@@ -73,7 +73,7 @@ function deflate(bytes: Uint8Array): number[] {
   return out
 }
 
-// `undefined` when the picture has more than the 256 colours a palette holds.
+// `undefined` when the picture has more than the 256 colours a palette holds. Alpha is dropped: a Canvas is always opaque.
 export function encodePng({ width, height, rgba }: Canvas): Uint8Array | undefined {
   const palette = new Map<number, number>()
   const rows = new Uint8Array((width + 1) * height) // each row leads with filter 0, none
