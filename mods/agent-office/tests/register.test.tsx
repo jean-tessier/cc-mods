@@ -3,6 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
 import { drawScene } from '../hooks/domain/scene'
+import { svgSource } from '../hooks/domain/svg'
 import { minuteOfDay } from '../hooks/domain/clock'
 import { CUBICLE, DESKS_PER_ROW, MIN_DESKS, officeHeight } from '../hooks/domain/seating'
 import { EARN_MS } from '../hooks/domain/tenure'
@@ -50,7 +51,7 @@ test('/office opens the pane', async ($, on) => {
   expect(opened).toEqual([{ id: 'agent-office', title: 'Agent office' }])
 })
 
-test('the pane draws a picture and a legend line for a running agent, on every surface', async ($, on) => {
+test('the pane draws a picture and a legend line for a running agent, on terminal and desktop', async ($, on) => {
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'office' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -70,6 +71,37 @@ test('the pane draws a picture and a legend line for a running agent, on every s
     expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeUndefined()
     await ui.unmount()
   }
+})
+
+test('R31 where Image draws only its alt, the pane draws the scene as an Svg', async ($, on) => {
+  const clock = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+
+  for (const surface of ['vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const svg = await ui.find({ type: 'Svg' })
+    expect(await ui.find({ type: 'Image' })).toBeUndefined()
+    expect(svg?.props.source).toBe(svgSource(drawScene(EMPTY, 0, [], localMinute(clock.now())), 4))
+    expect(svg?.props.alt).toBe('Office')
+    expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
+test('R31 an office too big for an Svg falls back to the Image on vscode', async ($, on) => {
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: Array.from({ length: 32 }, (_, i) => ({ ...agent('running'), id: `a${i}` })) }))
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(500)
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+
+  expect(await ui.find({ type: 'Text', text: /32 Ada/ })).toBeDefined() // the 32 are seated
+  expect(await ui.find({ type: 'Svg' })).toBeUndefined()
+  expect(await ui.find({ type: 'Image' })).toBeDefined()
+  await ui.unmount()
 })
 
 test('R30 the pane hands its Image a PNG of the scene', async ($, on) => {

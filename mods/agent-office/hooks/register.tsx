@@ -13,11 +13,13 @@ import { legend } from './domain/legend'
 import { changeChance, tickDecor } from './domain/redecor'
 import { fitPicture, pictureSource } from './domain/picture'
 import { repoSettings } from './domain/settings'
+import { svgSource } from './domain/svg'
 
 const PANE = 'agent-office'
 const TITLE = 'Agent office'
 const TICK_MS = 500
 const FLUSH_MS = 60_000
+const SVG_SCALE = 4 // CSS px a pixel; the slot clamps the width, the height follows
 
 // Change the tag when the office's fields change.
 const office = atom(
@@ -110,22 +112,29 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     startTicking($)
-    const { Box, Text, Image } = $.ui.resolve(e)
+    const elements = $.ui.resolve(e)
+    const { Box, Text, Image } = elements
     const { desks, frame, tenure, decor } = await read($, office)
     const now = await $.clock.now()
     const offset = new Date(now).getTimezoneOffset() // read per draw, so DST is followed
     const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
     const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun, decor)
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
+    // R31: VS Code and mobile draw an Image's alt only; they take an Svg
+    const svg = (e.surface === 'vscode' || e.surface === 'mobile') ? svgSource(canvas, SVG_SCALE) : undefined
 
     return (
       <Box flexDirection="column">
-        <Image
-          source={pictureSource(canvas)}
-          columns={columns}
-          rows={rows}
-          alt="Office"
-        />
+        {svg && 'Svg' in elements ? (
+          <elements.Svg source={svg} alt="Office" />
+        ) : (
+          <Image
+            source={pictureSource(canvas)}
+            columns={columns}
+            rows={rows}
+            alt="Office"
+          />
+        )}
         {legend(desks).map(line => (
           <Text color={hex(line.color)}>{line.text}</Text>
         ))}
