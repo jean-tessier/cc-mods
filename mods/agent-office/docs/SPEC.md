@@ -69,6 +69,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   command. The raw pixels took 20 chunks, the likely (inferred, not
   established) cause of the picture flashing in Ghostty. A canvas of more than
   256 colours, which no scene reaches, is handed over as raw `rgba` instead.
+- **R31 SVG fallback.** VS Code and the mobile apps always draw an `Image`'s
+  alt, so there the pane draws `Svg` with `svgSource(canvas, 4)`: one `<path>`
+  per colour, a `M x y h n v1 h-n z` subpath per row run, `crispEdges`, viewBox
+  the canvas, 4 CSS px a pixel (the slot clamps the width). Over the engine's
+  131072-character cap (the 12-desk busy office is ~65k; 32 desks pass it) it
+  gives `undefined` and the pane draws the `Image`, i.e. its alt.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item
   (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
@@ -282,6 +288,9 @@ export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfD
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
 export function pictureSource(canvas: Canvas): { png: string } | { rgba: string; width: number; height: number } // R30, base64
+
+// hooks/domain/svg.ts
+export function svgSource(canvas: Canvas, scale: number): string | undefined // R31: undefined over SVG_MAX = 131072
 
 // hooks/domain/png.ts
 export function encodePng(canvas: Canvas): Uint8Array | undefined          // R30: undefined over 256 colours
