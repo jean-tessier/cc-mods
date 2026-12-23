@@ -234,7 +234,7 @@ test('R13 outside the terminal an inline pane keeps the picture', async ($, on) 
   on('agent.list', () => ({ value: [] }))
 
   for (const [surface, type] of [['desktop', 'Image'], ['vscode', 'Svg'], ['mobile', 'Svg']] as const) {
-    const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, placement: 'inline' } })
+    const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, placement: 'inline', scroll: { offset: 0, bodyRows: 11 } } })
     expect(await ui.find({ type })).toBeDefined()
     await ui.unmount()
   }
