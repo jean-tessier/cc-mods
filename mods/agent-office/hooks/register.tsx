@@ -115,12 +115,21 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     const elements = $.ui.resolve(e)
     const { Box, Text, Image } = elements
     const { desks, frame, tenure, decor } = await read($, office)
+    const alt = summary(desks) // R32
+    const lines = [
+      ...legend(desks).map(line => <Text color={hex(line.color)}>{line.text}</Text>),
+      desks.every(d => d === null) && <Text dimColor>Agents appear here when they start.</Text>,
+    ]
+    // R13: above the terminal's prompt there is no room for the picture
+    if (e.surface === 'terminal' && e.props.placement === 'inline') {
+      return <Box flexDirection="column"><Text>{alt}</Text>{lines}</Box>
+    }
+
     const now = await $.clock.now()
     const offset = new Date(now).getTimezoneOffset() // read per draw, so DST is followed
     const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
     const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun, decor)
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
-    const alt = summary(desks) // R32
     // R31: VS Code and mobile draw an Image's alt only; they take an Svg
     const svg = (e.surface === 'vscode' || e.surface === 'mobile') ? svgSource(canvas, SVG_SCALE) : undefined
 
@@ -136,10 +145,7 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
             alt={alt}
           />
         )}
-        {legend(desks).map(line => (
-          <Text color={hex(line.color)}>{line.text}</Text>
-        ))}
-        {desks.every(d => d === null) && <Text dimColor>Agents appear here when they start.</Text>}
+        {lines}
       </Box>
     )
   })

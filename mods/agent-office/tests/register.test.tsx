@@ -152,6 +152,53 @@ test('with no agents the pane says they will appear here, under the empty office
   await ui.unmount()
 })
 
+test('R13 above the prompt the pane shows the summary and legend, and no picture', async ($, on) => {
+  const clock = mock.clock(on)
+  let agents: AgentInfo[] = []
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: agents }))
+  const shown = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, placement: 'inline' } })
+    expect(await ui.find({ type: 'Image' })).toBeUndefined()
+    const lines = (await ui.findAll({ type: 'Text' })).map(line => line.text)
+    await ui.unmount()
+    return lines
+  }
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(await shown()).toEqual(['Office: no agents at work', 'Agents appear here when they start.'])
+  agents = [agent('running')]
+  await clock.advance(500)
+  expect(await shown()).toEqual(['Office: 1 agent, 1 working', '1 Ada · working · find files'])
+})
+
+test('R13 docked, the picture stays above the legend', async ($, on) => {
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('running')] }))
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(500)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Image' })).toBeDefined()
+  expect((await ui.findAll({ type: 'Text' })).map(line => line.text)).toEqual(['1 Ada · working · find files'])
+  await ui.unmount()
+})
+
+test('R13 outside the terminal an inline pane keeps the picture', async ($, on) => {
+  mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+
+  for (const [surface, type] of [['desktop', 'Image'], ['vscode', 'Svg'], ['mobile', 'Svg']] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, placement: 'inline' } })
+    expect(await ui.find({ type })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
 test('R12, R26 an idle office advances the frame every tick, for the snoring cat, and earns no tenure', async ($, on) => {
   const clock = mock.clock(on)
   const writes: { frame: number; tenure: readonly number[] }[] = []

@@ -64,6 +64,9 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `Agents appear here when they start.` line under the empty office.
+  In a terminal, a pane seated above the prompt (`placement` `inline`) has too
+  few rows for the picture: it draws none, and shows `summary(desks)` (R32) as
+  text in its place. Other surfaces keep the picture in every seat.
 - **R30 Picture source.** The `Image` is handed `pictureSource(canvas)`: an
   8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
   the terminal protocol's 4096-character chunk, so each tick sends one short
