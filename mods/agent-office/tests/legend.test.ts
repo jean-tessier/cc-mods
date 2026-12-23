@@ -45,3 +45,15 @@ test('R32 the summary counts agents by state, leaving out states nobody is in', 
     'Office: 3 agents, 1 working, 1 waiting, 1 idle',
   ])
 })
+
+test('R10 a blocked line reads needs you: Write', () => {
+  expect(legend([null, { ...w('Bob', 'review', 'blocked'), tool: 'Write' }])).toEqual([{ color: 0x1e88e5, text: '2 ! Bob · needs you: Write · review' }])
+})
+
+test('R32 the summary counts blocked agents first, as needing you', () => {
+  const blocked = w('Bob', 'b', 'blocked')
+  expect([[w('Ada', 'a'), blocked], [blocked, blocked]].map(summary)).toEqual([
+    'Office: 2 agents, 1 needs you, 1 working',
+    'Office: 2 agents, 2 need you',
+  ])
+})

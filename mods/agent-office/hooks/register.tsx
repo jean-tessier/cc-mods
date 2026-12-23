@@ -4,6 +4,7 @@ import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 import type { Office } from '../types'
 import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
+import { Asks } from './domain/asks'
 import { arrange, MIN_DESKS } from './domain/seating'
 import { drawScene, sceneSize } from './domain/scene'
 import { dayOfYear, minuteOfDay } from './domain/clock'
@@ -25,7 +26,7 @@ const SVG_SCALE = 4 // CSS px a pixel; the slot clamps the width, the height fol
 const office = atom(
   { plugin: 'agent-office', key: 'office' } as const,
   { desks: Array(MIN_DESKS).fill(null), frame: 0, tenure: [], decor: [] } as Office,
-  { shape: 'office-5' },
+  { shape: 'office-6' },
 )
 
 // R11: the id of the session in which the person closed the pane. A new session has another id, so the hold never outlives its own.
@@ -37,6 +38,7 @@ const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 let isTicking = false
 let storeKey: string | undefined // read once per load: a /cd mid-session does not move this office's tenure until the mod reloads
 let flushed = '[]'
+let asks = new Asks() // R33
 let chance = 0 // R28, R29: set at load from the options, then at session start from the repo file
 
 const keyOf = async ($: EngineInterface) => (storeKey ??= `tenure-1:${await $.session.root()}`)
@@ -65,7 +67,7 @@ function startTicking($: EngineInterface) {
   isTicking = true
   $.clock.every(TICK_MS, async () => {
     const workers = (await $.agent.list())
-      .map((a: AgentInfo) => toWorker({ id: a.id, type: a.type, description: a.description, status: a.status, name: a.name }))
+      .map((a: AgentInfo) => toWorker({ id: a.id, type: a.type, description: a.description, status: a.status, name: a.name }, asks.toolOf(a.id)))
       .filter((w: Worker | undefined): w is Worker => w !== undefined)
     const prev = await read($, office)
     const desks = arrange(prev.desks, workers)
@@ -83,6 +85,7 @@ export const register: Register = (on, { latitude, redecorateEvery, autoOpen }) 
   isTicking = false
   storeKey = undefined
   flushed = '[]'
+  asks = new Asks()
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'office', description: 'Show the active agents in a pixel-art office' })
@@ -125,6 +128,40 @@ export const register: Register = (on, { latitude, redecorateEvery, autoOpen }) 
     }
 
     return closed
+  })
+
+  // R33: recorded before `next`, as the prompt can be up while a hook still decides
+  on('classic.PermissionRequest', async (_, e, next) => {
+    if (e.agent_id === undefined) return next(e)
+    const settle = asks.open(e.agent_id, e.tool_name, e.tool_input)
+    const result = await next(e)
+    settle(result.decision !== undefined)
+
+    return result
+  })
+
+  on('session.state', (_, e, next) => {
+    asks.prompting(e.waitingFor === 'permission prompt')
+
+    return next(e)
+  })
+
+  on('classic.PostToolUse', (_, e, next) => {
+    if (e.agent_id !== undefined) asks.finish(e.agent_id, e.tool_name, e.tool_input)
+
+    return next(e)
+  })
+
+  on('classic.PostToolUseFailure', (_, e, next) => {
+    if (e.agent_id !== undefined) asks.finish(e.agent_id, e.tool_name, e.tool_input)
+
+    return next(e)
+  })
+
+  on('turn.complete', (_, e, next) => {
+    if (e.agentId !== undefined) asks.leave(e.agentId)
+
+    return next(e)
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

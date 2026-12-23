@@ -58,6 +58,13 @@ test('R9 waiting: bubble on even frames only', () => {
   expect(same(f[1]!, f[3]!)).toBe(true)
 })
 
+test('R9 blocked shows the !, on even frames', () => {
+  const f = [0, 1, 2].map(n => drawOffice([w('blocked')], n))
+  expect(same(f[0]!, drawOffice([w('waiting')], 0))).toBe(true)
+  expect(same(f[0]!, f[1]!)).toBe(false)
+  expect(same(f[0]!, f[2]!)).toBe(true)
+})
+
 test('R9 empty office does not animate', () => {
   expect(same(drawOffice([null, null, null, null], 0), drawOffice([null, null, null, null], 1))).toBe(true)
 })

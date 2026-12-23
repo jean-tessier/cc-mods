@@ -40,11 +40,12 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   c.fill(x + 5, y + 14, 26, 2, k.deskFront)
 
   const activity = worker?.activity
-  const screen = activity === 'working' || activity === 'waiting' ? k.screenLit
+  const isWaiting = activity === 'waiting' || activity === 'blocked'
+  const screen = activity === 'working' || isWaiting ? k.screenLit
     : activity === 'idle' ? k.screenDim : k.screenOff
   stamp(c, MONITOR, x + 11, y + 3, { m: screen })
   if (activity === 'idle') c.fill(x + 22, y + 9, 1, 1, 0x7cff7c) // standby light
-  if (activity === 'working' || activity === 'waiting') {
+  if (activity === 'working' || isWaiting) {
     const shift = activity === 'working' ? frame % 2 : 0
     for (let row = shift; row < 5; row += 2)
       c.fill(x + 13, y + 4 + row, 3 + ((row * 5 + shift * 3) % 7), 1, k.screenText)
@@ -62,7 +63,7 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   if (worker?.activity === 'working') stamp(c, TYPING[frame % 2]!, x + 12, y + 13, { S: shirt })
   else if (worker) stamp(c, LEANING, x + 12, y + 16, { S: shirt })
   stamp(c, CHAIR, x + 13, y + 21, {})
-  if (worker?.activity === 'waiting' && frame % 2 === 0) stamp(c, BUBBLE, x + 22, y + 9, {})
+  if (isWaiting && frame % 2 === 0) stamp(c, BUBBLE, x + 22, y + 9, {})
 }
 
 export function stamp(c: Canvas, sprite: readonly string[], x: number, y: number, extra: Record<string, number>) {
