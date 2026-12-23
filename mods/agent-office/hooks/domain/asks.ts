@@ -22,7 +22,8 @@ export class Asks {
 
   // The input counts too: an agent's other call of the same tool can finish while this one still asks.
   finish(agent: string, tool: string, input: unknown) {
-    this.#drop(a => a.agent === agent && a.call === callOf(tool, input))
+    const finished = this.#asks.find(a => a.agent === agent && a.call === callOf(tool, input))
+    this.#drop(a => a === finished)
   }
 
   leave(agent: string) {

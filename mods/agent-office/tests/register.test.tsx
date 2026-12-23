@@ -646,12 +646,13 @@ test('R33 the asked call failing clears the mark', async ($, on) => {
   expect(await line()).toBe(WORKING)
 })
 
-test('R33 the agent\'s turn ending clears the mark; the main turn ending does not', async ($, on) => {
+test('R33 the agent\'s turn ending clears the mark; the main turn or another agent\'s ending does not', async ($, on) => {
   const { ask, prompt, line } = await asking($, on)
   const end = { answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as const
   await ask('a1')
   await prompt(true)
   await $.turn.complete(end)
+  await $.turn.complete({ ...end, agentId: 'a2' })
   expect(await line()).toBe(BLOCKED)
   await $.turn.complete({ ...end, agentId: 'a1' })
   expect(await line()).toBe(WORKING)
