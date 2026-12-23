@@ -145,6 +145,16 @@ export const BUBBLE = [
   '.MM....',
 ]
 
+// R9 a calm … : low and cream, unlike the tall red-on-white ! BUBBLE.
+export const WAIT_BUBBLE = [
+  '.WWWWW.',
+  'WWWWWWW',
+  'WMWMWMW',
+  'WWWWWWW',
+  '.WWWWW.',
+  '.W.....',
+]
+
 // R14 decor, keyed by the names in decor.ts. Desk items sit on the desk's left
 // end, wall items pin to the top partition, floor items stand right of the chair.
 export const DECOR: Record<Exclude<DeskItem | WallItem | FloorItem, 'none'>, readonly string[]> = {

@@ -134,7 +134,7 @@ test('R19 the ? is unlike the !, and covers no worker or ! bubble', () => {
   expect(SHIRTS.includes(COLOURS.wonder)).toBe(false)
   expect(COLOURS.wonder === COLOURS.steam || COLOURS.wonder === PALETTE.B).toBe(false)
   expect(WONDER_BUBBLE.length < 8 && WONDER_BUBBLE[0]!.length < 7).toBe(true) // smaller than the 7x8 !
-  const desks = [w('waiting'), w('working'), w('working'), w('waiting')]
+  const desks = [w('blocked'), w('working'), w('working'), w('blocked')]
   const marks = [...SHIRTS.slice(0, 4), PALETTE.A, PALETTE.K, PALETTE.R, PALETTE.B]
   const fs = wonders(desks)
   expect(fs.length).toBe(2 * WONDER_FRAMES)
