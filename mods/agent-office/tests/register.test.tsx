@@ -1,4 +1,4 @@
-import type { AgentInfo } from 'claude-code'
+import type { AgentInfo, PluginOptions } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 import { drawOffice } from '../hooks/domain/office'
@@ -38,6 +38,11 @@ const localMinute = (ms: number) => minuteOfDay(ms, new Date(ms).getTimezoneOffs
 // Only the fields the adapter reads; the engine fills the rest.
 const agent = (status: string) =>
   ({ id: 'a1', type: 'Explore', description: 'find files', status, name: 'Ada' }) as AgentInfo
+
+const SPAWN = {
+  tool_use_id: 't1', prompt: 'y', description: 'x', subagentType: 'Explore',
+  provider: { plugin: 'other', tier: 'user' }, parentModel: 'm', background: true, fork: false,
+} as const
 
 test('/office opens the pane', async ($, on) => {
   mock.clock(on)
@@ -169,17 +174,35 @@ test('R12, R26 an idle office advances the frame every tick, for the snoring cat
   expect(writes.every(w => w.tenure.length === 0)).toBe(true)
 })
 
-test('opening follows an agent spawn', async ($, on) => {
+for (const options of [{}, { autoOpen: true }] as PluginOptions[]) {
+  test(`opening follows an agent spawn: ${JSON.stringify(options)}`, { options }, async ($, on) => {
+    const opened: string[] = []
+    on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
+    on('agent.spawn', () => ({ model: 'm', agentId: 'a1' }))
+
+    await $.agent.spawn(SPAWN)
+
+    expect(opened).toEqual(['agent-office'])
+  })
+}
+
+test('R34 with autoOpen false a spawn does not open the pane, and /office does', { options: { autoOpen: false } }, async ($, on) => {
+  const clock = mock.clock(on)
   const opened: string[] = []
+  let listed = 0
   on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
   on('agent.spawn', () => ({ model: 'm', agentId: 'a1' }))
+  on('agent.list', () => { listed++; return { value: [] } })
 
-  await $.agent.spawn({
-    tool_use_id: 't1', prompt: 'y', description: 'x', subagentType: 'Explore',
-    provider: { plugin: 'other', tier: 'user' }, parentModel: 'm', background: true, fork: false,
-  })
+  expect((await $.agent.spawn(SPAWN)).agentId).toBe('a1')
+  expect(opened).toEqual([])
+  await clock.advance(500)
+  expect(listed).toBe(1) // the office runs on, unseen
 
+  await $.command.run({ command: 'office', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
   expect(opened).toEqual(['agent-office'])
+  await $.agent.spawn(SPAWN)
+  expect(opened).toEqual(['agent-office']) // /office did not turn automatic opening back on
 })
 
 test('each tick advances the frame: a working agent is drawn anew, sized to the pane', async ($, on) => {
@@ -267,10 +290,7 @@ test('a denied spawn started nothing, so the pane stays closed', async ($, on) =
   on('ui.open', (_, e) => { opened.push(e.id); return { value: { isPlaced: true } } })
   on('agent.spawn', () => ({ deny: 'no' }))
 
-  const result = await $.agent.spawn({
-    tool_use_id: 't1', prompt: 'y', description: 'x', subagentType: 'Explore',
-    provider: { plugin: 'other', tier: 'user' }, parentModel: 'm', background: true, fork: false,
-  })
+  const result = await $.agent.spawn(SPAWN)
 
   expect(result.deny).toBe('no')
   expect(opened).toEqual([])

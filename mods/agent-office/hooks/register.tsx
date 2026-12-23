@@ -80,7 +80,7 @@ function startTicking($: EngineInterface) {
   $.clock.every(FLUSH_MS, () => flushTenure($))
 }
 
-export const register: Register = (on, { latitude, redecorateEvery }) => {
+export const register: Register = (on, { latitude, redecorateEvery, autoOpen }) => {
   chance = changeChance(redecorateEvery) // R28
   isTicking = false
   storeKey = undefined
@@ -112,6 +112,7 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     const spawned = await next(e)
     if (spawned.deny) return spawned
     startTicking($)
+    if (autoOpen === false) return spawned // R34
     const held = await read($, closedIn)
     if (held === '' || held !== await $.session.id()) await $.ui.open({ id: PANE, title: TITLE })
 

@@ -16,6 +16,7 @@ hides the pane while a prompt is open, so there you see the mark only briefly.
 
 Open the pane with `/office`; it also opens by itself when an agent starts.
 Close it yourself and it stays closed for the rest of the session, until `/office`.
+To stop it opening by itself at all, see [Opening automatically](#opening-automatically).
 The picture needs a terminal that draws inline images; VS Code and the
 mobile apps get it as an SVG. Elsewhere, and for an office too big for an
 SVG, its alt text (`Office: 3 agents, 2 working, 1 idle`) and the legend still show.
@@ -44,6 +45,13 @@ Now and then a cubicle swaps, adds or removes an item of decor. Set
 frames (½ s each) between changes in one cubicle. The default, 1200, is about
 every 10 minutes; 0 never redecorates. Changes last for the session only; a
 restart brings back each cubicle's usual decor.
+
+## Opening automatically
+
+The pane opens by itself when an agent starts. Turn `autoOpen` off in
+`/config` (the agent-office row) and only `/office` opens it; once open, it
+stays open and keeps updating until you close it. `/office` does not turn
+automatic opening back on.
 
 ## Per-project settings
 

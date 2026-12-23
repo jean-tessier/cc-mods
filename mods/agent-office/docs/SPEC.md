@@ -56,10 +56,16 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `idle` (R1), or `needs you: <tool>` for `blocked` (R33).
   Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
-  opens it. It also opens when an agent spawns, unless held: once the person
+  opens it. It also opens when an agent spawns, unless R34 turns that off or it is held: once the person
   closes it (`ui.close`, origin `person`, not refused by another mod), spawns
   leave it closed for the rest of that session, while the office runs on (R12).
   `/office` lifts the hold; a new session, `/clear` included, starts without one.
+  The hold does not survive restarting Claude Code, even with `--resume`.
+- **R34 Automatic opening.** The plugin's `userConfig` boolean `autoOpen`
+  (default true) says whether a spawn opens the pane (R11). When false only
+  `/office` opens it, and doing so does not turn automatic opening back on.
+  An open pane stays open, and the office runs on either way (R12). It is the
+  person's setting only: the R29 file cannot set it.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
   adapter reads `$.agent.list()`, arranges the office, advances the frame,
   accrues tenure and redecorates (R27, R28). Every tick writes, so the pane redraws each tick and
@@ -74,8 +80,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
   the terminal protocol's 4096-character chunk, so each tick sends one short
   command. The raw pixels took 20 chunks, the likely (inferred, not
-  established) cause of the picture flashing in Ghostty. A canvas of more than
-  256 colours, which no scene reaches, is handed over as raw `rgba` instead.
+  established) cause of the picture flashing in Ghostty. Its deflate looks for
+  repeats only where the art has them (pixel rows; cubicles beside, above and
+  diagonal), so a tick stays cheap; more than 12 desks can take more than one
+  chunk. A canvas of more than 256 colours, which no scene reaches, is handed
+  over as raw `rgba` instead.
 - **R31 SVG fallback.** VS Code and the mobile apps always draw an `Image`'s
   alt, so there the pane draws `Svg` with `svgSource(canvas, 4)`: one `<path>`
   per colour, a `M x y h n v1 h-n z` subpath per row run, `crispEdges`, viewBox
@@ -339,7 +348,7 @@ export function encodePng(canvas: Canvas): Uint8Array | undefined          // R3
 
 Subscribes `session.start` (register `/office`, load tenure (R17), read the repo file (R29), start the
 R12 timer and the R17 flush),
-`command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11),
+`command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11, or `autoOpen` is false, R34),
 `ui.close` of the pane (after `next`, record the hold, R11),
 `classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure`,
 `session.state` and `turn.complete` (all passed on untouched, R33), and
