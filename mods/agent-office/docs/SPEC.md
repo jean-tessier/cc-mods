@@ -63,7 +63,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
-  `No agents at work.` line under the empty office.
+  `Agents appear here when they start.` line under the empty office.
 - **R30 Picture source.** The `Image` is handed `pictureSource(canvas)`: an
   8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
   the terminal protocol's 4096-character chunk, so each tick sends one short
@@ -76,6 +76,12 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   the canvas, 4 CSS px a pixel (the slot clamps the width). Over the engine's
   131072-character cap (the 12-desk busy office is ~65k; 32 desks pass it) it
   gives `undefined` and the pane draws the `Image`, i.e. its alt.
+- **R32 Alt text.** The `Image` and the `Svg` both carry `summary(desks)` as
+  alt: `Office: <n> agents` (`1 agent` for one), then `, <count> <activity>`
+  for each activity (R1) someone is in, in `ACTIVITIES` order, e.g.
+  `Office: 3 agents, 2 working, 1 idle`; with no workers,
+  `Office: no agents at work`. Where the alt shows as text it sits right above
+  R13's empty-office line, so that line says something else.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item
   (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
@@ -200,7 +206,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 
 ```ts
 // hooks/domain/worker.ts
-export type Activity = 'working' | 'waiting' | 'idle'
+export const ACTIVITIES = ['working', 'waiting', 'idle'] as const        // R32: the summary's order
+export type Activity = (typeof ACTIVITIES)[number]
 export type AgentSnapshot = { id: string; type: string; description: string; status: string; name?: string }
 export type Worker = { id: string; label: string; task: string; activity: Activity }
 export function toWorker(s: AgentSnapshot): Worker | undefined            // R1, R2
@@ -256,6 +263,7 @@ export function zzzAt(frame: number, desks: Desks): { sprite: readonly string[];
 // hooks/domain/legend.ts
 export type LegendLine = { color: number; text: string }
 export function legend(desks: Desks): LegendLine[]                       // R10
+export function summary(desks: Desks): string                            // R32
 
 // hooks/domain/clock.ts
 export function minuteOfDay(ms: number, minutesWest: number): number    // R20: 0..1439, offset as getTimezoneOffset() gives it
