@@ -6,13 +6,13 @@ import { toWorker } from './domain/worker'
 import type { Worker } from './domain/worker'
 import { Asks } from './domain/asks'
 import { arrange, MIN_DESKS } from './domain/seating'
-import { drawScene } from './domain/scene'
+import { drawScene, sceneSize } from './domain/scene'
 import { dayOfYear, minuteOfDay } from './domain/clock'
 import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
 import { legend, summary } from './domain/legend'
 import { changeChance, tickDecor } from './domain/redecor'
-import { fitPicture, pictureSource } from './domain/picture'
+import { fitAbovePrompt, fitPicture, pictureSource } from './domain/picture'
 import { repoSettings } from './domain/settings'
 import { svgSource } from './domain/svg'
 
@@ -169,31 +169,40 @@ export const register: Register = (on, { latitude, redecorateEvery, autoOpen }) 
     const elements = $.ui.resolve(e)
     const { Box, Text, Image } = elements
     const { desks, frame, tenure, decor } = await read($, office)
+    const alt = summary(desks) // R32
+    const named = legend(desks)
+    const { width, height } = sceneSize(desks.length)
+    const isAbovePrompt = e.surface === 'terminal' && e.props.placement === 'inline'
+    const fit = isAbovePrompt
+      ? fitAbovePrompt(e.props.bodyColumns, e.props.scroll.bodyRows - (named.length || 1), width, height)
+      : fitPicture(e.props.bodyColumns, width, height)
+    const wrap = isAbovePrompt && fit ? 'truncate-end' : 'wrap' // R13: one row a line, as counted
+    const lines = named.length
+      ? named.map(line => <Text color={hex(line.color)} wrap={wrap}>{line.text}</Text>)
+      : <Text dimColor wrap={wrap}>Agents appear here when they start.</Text>
+    if (!fit) return <Box flexDirection="column"><Text>{alt}</Text>{lines}</Box>
+
     const now = await $.clock.now()
     const offset = new Date(now).getTimezoneOffset() // read per draw, so DST is followed
     const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
     const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun, decor)
-    const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
-    const alt = summary(desks) // R32
     // R31: VS Code and mobile draw an Image's alt only; they take an Svg
     const svg = (e.surface === 'vscode' || e.surface === 'mobile') ? svgSource(canvas, SVG_SCALE) : undefined
 
     return (
       <Box flexDirection="column">
+        {isAbovePrompt && lines}
         {svg && 'Svg' in elements ? (
           <elements.Svg source={svg} alt={alt} />
         ) : (
           <Image
             source={pictureSource(canvas)}
-            columns={columns}
-            rows={rows}
+            columns={fit.columns}
+            rows={fit.rows}
             alt={alt}
           />
         )}
-        {legend(desks).map(line => (
-          <Text color={hex(line.color)}>{line.text}</Text>
-        ))}
-        {desks.every(d => d === null) && <Text dimColor>Agents appear here when they start.</Text>}
+        {!isAbovePrompt && lines}
       </Box>
     )
   })
