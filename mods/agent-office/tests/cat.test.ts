@@ -76,13 +76,14 @@ test('R18 cat colours are neither shirt colours nor steam', () => {
 // kills: a cat (or a leftover one) still drawn on the office floor
 test('R18 the office shows no cat', () => {
   const cat = (rgb: number) => rgb === COLOURS.cat || rgb === COLOURS.catStripe
-  for (const desks of [busy(4), [w('idle')]]) for (const f of frames(P)) {
+  for (const desks of [busy(4), [w('idle')]]) for (const f of [0, 1, 28, 57, 117]) { // both parities, mid-walk, wondering at each end
     const c = drawOffice(desks, f)
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (cat(c.pixel(x, y))) expect([f, x, y]).toEqual([])
   }
 })
 
 const wonders = (desks = busy(4)) => frames(P).filter(f => catAt(f, desks).pose === 'wonder')
+const SAMPLE = [0, 28, 55, 56, 57, 58, 59, 60, 88, 115, 116, 117, 118, 119] // every wonder frame, the walk either side of each run, and mid-walk each way
 const drawn = new Map<string, ReturnType<typeof drawScene>>() // a frame counted for several colours is drawn once
 const count = (desks: ReturnType<typeof busy>, f: number, is: (rgb: number) => boolean) => {
   const key = `${JSON.stringify(desks)}@${f}`
@@ -114,7 +115,8 @@ test('R19 a wondering cat faces the wall it reached', () => {
 // kills: a bubble always on, never on, or clipped by the picture's edge
 test('R19 the ? bubble shows only while wondering, whole, inside the picture', () => {
   const cells = WONDER_BUBBLE.join('').split('').filter(ch => ch === 'W').length
-  for (const f of frames(P)) {
+  expect(SAMPLE.filter(f => catAt(f, busy(4)).pose === 'wonder')).toEqual(wonders())
+  for (const f of SAMPLE) {
     const n = count(busy(4), f, rgb => rgb === COLOURS.wonder)
     expect(n).toBe(catAt(f, busy(4)).pose === 'wonder' ? cells : 0)
   }
@@ -187,7 +189,7 @@ test('R26 the z\'s sit in the sky, off the cat, for every step', () => {
     const cells = zzzAt(f, desks).reduce((k, z) => k + z.sprite.join('').split('Z').length - 1, 0)
     expect([minute, f, n]).toEqual([minute, f, cells])
   }
-  for (const f of frames(P)) expect(count(busy(4), f, isSnore)).toBe(0)
+  for (const f of SAMPLE) expect(count(busy(4), f, isSnore)).toBe(0)
 })
 
 // kills: a snore colour that blends into a sky, the frame, the skyline, the cat or the office

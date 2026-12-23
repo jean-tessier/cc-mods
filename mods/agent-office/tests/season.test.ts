@@ -34,12 +34,12 @@ test('R24 latitudes beyond ±65° are clamped; rise and set stay strictly inside
     expect(sunTimes(89, d)).toEqual(sunTimes(65, d))
     expect(sunTimes(-120, d)).toEqual(sunTimes(-65, d))
   }
+  const bad: string[] = [] // asserted once: thousands of expect calls are slow
   for (const lat of [-90, -65, -30, 0, 30, 65, 90]) for (let d = 1; d <= 366; d++) {
     const { rise, set } = sunTimes(lat, d)
-    expect(rise).toBeGreaterThan(30)
-    expect(set).toBeLessThan(1410)
-    expect(rise).toBeLessThan(set)
+    if (!(rise > 30 && set < 1410 && rise < set)) bad.push(`${lat}° day ${d}: ${rise} to ${set}`)
   }
+  expect(bad).toEqual([])
 })
 
 test('R24 a non-finite latitude is no latitude: 06:00 to 18:00', () => {
