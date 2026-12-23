@@ -9,7 +9,7 @@ import { drawScene } from './domain/scene'
 import { dayOfYear, minuteOfDay } from './domain/clock'
 import { sunTimes } from './domain/season'
 import { accrue, mergeTenure, parseTenure } from './domain/tenure'
-import { legend } from './domain/legend'
+import { legend, summary } from './domain/legend'
 import { changeChance, tickDecor } from './domain/redecor'
 import { fitPicture, pictureSource } from './domain/picture'
 import { repoSettings } from './domain/settings'
@@ -120,25 +120,26 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     const sun = typeof latitude === 'number' ? sunTimes(latitude, dayOfYear(now, offset)) : undefined // R25: unset keeps 06:00 to 18:00
     const canvas = drawScene(desks, frame, tenure, minuteOfDay(now, offset), sun, decor)
     const { columns, rows } = fitPicture(e.props.bodyColumns, canvas.width, canvas.height)
+    const alt = summary(desks) // R32
     // R31: VS Code and mobile draw an Image's alt only; they take an Svg
     const svg = (e.surface === 'vscode' || e.surface === 'mobile') ? svgSource(canvas, SVG_SCALE) : undefined
 
     return (
       <Box flexDirection="column">
         {svg && 'Svg' in elements ? (
-          <elements.Svg source={svg} alt="Office" />
+          <elements.Svg source={svg} alt={alt} />
         ) : (
           <Image
             source={pictureSource(canvas)}
             columns={columns}
             rows={rows}
-            alt="Office"
+            alt={alt}
           />
         )}
         {legend(desks).map(line => (
           <Text color={hex(line.color)}>{line.text}</Text>
         ))}
-        {desks.every(d => d === null) && <Text dimColor>No agents at work.</Text>}
+        {desks.every(d => d === null) && <Text dimColor>Agents appear here when they start.</Text>}
       </Box>
     )
   })

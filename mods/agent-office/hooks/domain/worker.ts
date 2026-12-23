@@ -1,4 +1,5 @@
-export type Activity = 'working' | 'waiting' | 'idle'
+export const ACTIVITIES = ['working', 'waiting', 'idle'] as const
+export type Activity = (typeof ACTIVITIES)[number]
 export type AgentSnapshot = { id: string; type: string; description: string; status: string; name?: string }
 export type Worker = { id: string; label: string; task: string; activity: Activity }
 

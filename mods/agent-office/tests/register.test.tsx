@@ -68,7 +68,7 @@ test('the pane draws a picture and a legend line for a running agent, on termina
     const line = await ui.find({ type: 'Text', text: /1 Ada · working · find files/ })
     expect(line?.text).toContain('Ada')
     expect(line?.props.color).toBe('#e53935')
-    expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /Agents appear here/ })).toBeUndefined()
     await ui.unmount()
   }
 })
@@ -82,10 +82,32 @@ test('R31 where Image draws only its alt, the pane draws the scene as an Svg', a
     const svg = await ui.find({ type: 'Svg' })
     expect(await ui.find({ type: 'Image' })).toBeUndefined()
     expect(svg?.props.source).toBe(svgSource(drawScene(EMPTY, 0, [], localMinute(clock.now())), 4))
-    expect(svg?.props.alt).toBe('Office')
-    expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Agents appear here/ })).toBeDefined()
     await ui.unmount()
   }
+})
+
+test('R32 Image and Svg carry the summary as alt', async ($, on) => {
+  const clock = mock.clock(on)
+  let agents: AgentInfo[] = []
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: agents }))
+  const alts = async () => {
+    const found: unknown[] = []
+    for (const [surface, type] of [['terminal', 'Image'], ['vscode', 'Svg']] as const) {
+      const ui = await $.ui.mount({ ...PANE, surface })
+      found.push((await ui.find({ type }))?.props.alt)
+      await ui.unmount()
+    }
+    return found
+  }
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await alts()).toEqual(['Office: no agents at work', 'Office: no agents at work'])
+  agents = [agent('running'), { ...agent('idle'), id: 'a2' }]
+  await clock.advance(500)
+  expect(await alts()).toEqual(['Office: 2 agents, 1 working, 1 idle', 'Office: 2 agents, 1 working, 1 idle'])
 })
 
 test('R31 an office too big for an Svg falls back to the Image on vscode', async ($, on) => {
@@ -117,15 +139,15 @@ test('R30 the pane hands its Image a PNG of the scene', async ($, on) => {
   expect(pixels(image)).toEqual({ rgba: (scene.rgba as Uint8Array & { toBase64(): string }).toBase64(), width: scene.width, height: scene.height })
 })
 
-test('with no agents the pane says so, under the empty office', async ($, on) => {
+test('with no agents the pane says they will appear here, under the empty office', async ($, on) => {
   mock.clock(on) // the pane reads the time for the window (R20)
   on('agent.list', () => ({ value: [] }))
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
   expect(await ui.find({ type: 'Image' })).toBeDefined()
-  const line = await ui.find({ type: 'Text', text: /No agents at work/ })
-  expect(line?.text).toBe('No agents at work.')
+  const line = await ui.find({ type: 'Text', text: /Agents appear here/ })
+  expect(line?.text).toBe('Agents appear here when they start.')
   expect(line?.props.dimColor).toBe(true)
   await ui.unmount()
 })

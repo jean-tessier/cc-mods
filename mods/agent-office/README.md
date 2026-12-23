@@ -13,7 +13,7 @@ its task; `!` marks one waiting on you.
 Open the pane with `/office`; it also opens by itself when an agent starts.
 The picture needs a terminal that draws inline images; VS Code and the
 mobile apps get it as an SVG. Elsewhere, and for an office too big for an
-SVG, its alt text and the legend still show.
+SVG, its alt text (`Office: 3 agents, 2 working, 1 idle`) and the legend still show.
 
 ## Setting your latitude
 

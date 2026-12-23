@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { legend } from '../hooks/domain/legend'
+import { legend, summary } from '../hooks/domain/legend'
 import { SHIRTS } from '../hooks/domain/sprites'
 import type { Activity, Worker } from '../hooks/domain/worker'
 
@@ -28,5 +28,20 @@ test('R10 each line says working, waiting or idle, before the task', () => {
     { color: 0xe53935, text: '1 Ada · working · find files' },
     { color: 0x1e88e5, text: '2 ! Bob · waiting · review' },
     { color: 0x43a047, text: '3 Cy · idle · tidy up' },
+  ])
+})
+
+test('R32 the summary counts agents by state, leaving out states nobody is in', () => {
+  const idle = w('Cy', 'c', 'idle'), waiting = w('Bob', 'b', 'waiting')
+  expect([
+    [null, null],
+    [null, w('Ada', 'a')],
+    [idle, w('Ada', 'a'), null, w('Bo', 'b')],
+    [idle, waiting, w('Ada', 'a')],
+  ].map(summary)).toEqual([
+    'Office: no agents at work',
+    'Office: 1 agent, 1 working',
+    'Office: 3 agents, 2 working, 1 idle',
+    'Office: 3 agents, 1 working, 1 waiting, 1 idle',
   ])
 })
