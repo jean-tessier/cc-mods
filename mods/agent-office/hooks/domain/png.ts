@@ -26,9 +26,13 @@ function adler32(bytes: Uint8Array): number {
 }
 
 // How far back the office repeats itself, in bytes: a flat run; the cubicles to the left; one and two pixel rows up;
-// one and two rows of cubicles up. All are well within the 32768 that deflate reaches.
+// the cubicles of the row above, from 3 to the right to 3 to the left; two rows of cubicles up.
+// Without the diagonal ones, some offices of 12 outgrow the chunk. Deflate reaches 32768.
 const ROW = DESKS_PER_ROW * CUBICLE + 1 // a pixel row, with its filter byte
-const DISTANCES = [1, CUBICLE, 2 * CUBICLE, 3 * CUBICLE, ROW, 2 * ROW, CUBICLE * ROW, 2 * CUBICLE * ROW]
+const ABOVE = CUBICLE * ROW // the same cubicle, one row of cubicles up
+export const DISTANCES = [
+  1, CUBICLE, 2 * CUBICLE, 3 * CUBICLE, ROW, 2 * ROW, ...[-3, -2, -1, 0, 1, 2, 3].map(n => ABOVE + n * CUBICLE), 2 * ABOVE,
+]
 
 // One fixed-Huffman block. A run of 3 or more bytes that repeats at one of DISTANCES is a copy: the longest.
 function deflate(bytes: Uint8Array): number[] {

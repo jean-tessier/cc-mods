@@ -1,10 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 import { Canvas } from '../hooks/domain/canvas'
-import { DESK_DECOR, FLOOR_DECOR, WALL_DECOR } from '../hooks/domain/decor'
-import { encodePng } from '../hooks/domain/png'
+import type { Decor } from '../hooks/domain/decor'
+import { DISTANCES, encodePng } from '../hooks/domain/png'
 import { drawScene } from '../hooks/domain/scene'
+import { sunTimes } from '../hooks/domain/season'
 import { MIN_DESKS } from '../hooks/domain/seating'
 import { EARN_MS } from '../hooks/domain/tenure'
+import type { Activity } from '../hooks/domain/worker'
 import { decodePng } from './decodePng'
 
 const worker = (i: number) => ({ id: `a${i}`, label: 'Ada', task: 'find files', activity: 'working' as const })
@@ -21,11 +23,19 @@ for (const [name, canvas] of [['busy', busy], ['idle', idle]] as const)
     expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
   })
 
+test('R30 no copy reaches further back than deflate can', () => expect(Math.max(...DISTANCES)).toBeLessThanOrEqual(32768))
+
+// The hardest known office of 12 for an encoder that misses the diagonal cubicles: found by hill-climbing.
+const HARD = [
+  'null plant picture cabinet', 'working cactus note beanbag', 'waiting photo none ficus', 'working lamp pennant ficus',
+  'working lamp note beanbag', 'waiting books pennant ficus', 'idle plant picture cabinet', 'null photo note cabinet',
+  'waiting photo pennant ficus', 'null lamp picture cabinet', 'working books note beanbag', 'waiting cactus picture bin',
+].map(d => d.split(' '))
+
 test('R30 a fully decorated office in mixed states fits one chunk and decodes exactly', () => {
-  const activities = ['working', 'waiting', 'idle'] as const
-  const desks = Array.from({ length: MIN_DESKS }, (_, i) => ({ ...worker(i), activity: activities[i % 3]! }))
-  const decor = desks.map((_, i) => ({ desk: DESK_DECOR[i % 5]!, wall: WALL_DECOR[1 + i % 3]!, floor: FLOOR_DECOR[1 + i % 4]! }))
-  const canvas = drawScene(desks, 8, Array(MIN_DESKS).fill(EARN_MS[2]), 22 * 60, undefined, decor)
+  const desks = HARD.map(([activity], i) => activity === 'null' ? null : { ...worker(i), activity: activity as Activity })
+  const decor = HARD.map(([, desk, wall, floor]) => ({ desk, wall, floor }) as Decor)
+  const canvas = drawScene(desks, 1136, Array(MIN_DESKS).fill(EARN_MS[2]), 175, sunTimes(46.27, 226), decor)
   const png = encodePng(canvas)!
 
   expect(decodePng(png).rgba).toEqual(canvas.rgba)

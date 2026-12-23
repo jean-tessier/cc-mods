@@ -68,9 +68,10 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   the terminal protocol's 4096-character chunk, so each tick sends one short
   command. The raw pixels took 20 chunks, the likely (inferred, not
   established) cause of the picture flashing in Ghostty. Its deflate looks for
-  repeats only at the art's own periods (cubicles, pixel rows), so a tick stays
-  cheap; more than 12 desks can take more than one chunk. A canvas of more than
-  256 colours, which no scene reaches, is handed over as raw `rgba` instead.
+  repeats only where the art has them (pixel rows; cubicles beside, above and
+  diagonal), so a tick stays cheap; more than 12 desks can take more than one
+  chunk. A canvas of more than 256 colours, which no scene reaches, is handed
+  over as raw `rgba` instead.
 - **R31 SVG fallback.** VS Code and the mobile apps always draw an `Image`'s
   alt, so there the pane draws `Svg` with `svgSource(canvas, 4)`: one `<path>`
   per colour, a `M x y h n v1 h-n z` subpath per row run, `crispEdges`, viewBox
