@@ -89,17 +89,19 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   `Office: 3 agents, 1 needs you, 2 working`; with no workers,
   `Office: no agents at work`. Where the alt shows as text it sits right above
   R13's empty-office line, so that line says something else.
-- **R33 Needs you.** `Asks` keeps each agent's latest ask, from its
+- **R33 Needs you.** `Asks` keeps every open ask of each agent, from its
   `classic.PermissionRequest`; the main thread's are ignored. A worker is
-  `blocked`, naming the tool, while it has an ask and the session waits on a
-  `permission prompt`. The session does not say whose prompt that is: an ask
+  `blocked` while it has an ask and the session waits on a `permission prompt`.
+  With several asks it names the tool of the first its hooks let through, the
+  order prompts queue in. The session does not say whose prompt that is: an ask
   that hooks are still deciding counts only when no settled ask is open, since a
   prompt usually waits for the hooks. An ask is forgotten when a hook answers it;
   when that same call (tool and input) finishes or fails; when the agent's turn
   ends; or when the session stops waiting on a permission prompt, except one
   still being decided behind a settled one. Nothing else says an ask was
-  allowed, so there is an accepted limit: with two agents asking, the one
-  allowed first stays marked until the other is answered or its own call ends.
+  allowed, so there is an accepted limit: with two asks open, the one allowed
+  first keeps its agent marked, or its tool named, until the other is answered
+  or its own call ends.
   Seated above the prompt (the terminal out of fullscreen), the pane is hidden
   by the engine while a prompt is up; docked, it shows the mark throughout.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
@@ -110,7 +112,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   belongs to the worker: an empty desk has none.
 - **R15 Tenure.** Each desk index has a tenure: the working time earned
   there. Each tick, a desk whose worker is `working` gains the tick's ms;
-  idle, waiting and empty desks gain nothing. Tenure only grows; a tick
+  idle, waiting, blocked and empty desks gain nothing. Tenure only grows; a tick
   with no working desk leaves it as it was.
 - **R16 Accumulation.** A cubicle with tenure ≥ `EARN_MS[k]`
   (`[2 min, 10 min, 30 min]`) shows its first k+1 items, in the order desk,
@@ -130,7 +132,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   feet on the sill row: top edge at `SILL - CAT_H` in window coordinates, x from 4 to `width - CAT_W - 2`
   and back, `CAT_STEP = 2` px per frame, pausing at each end (R19; period 120
   frames). It faces the way it walks and its legs alternate with frame parity; its position is a pure
-  function of the frame. Otherwise (idle, waiting, empty) it naps curled at a
+  function of the frame. Otherwise (idle, waiting, blocked, empty) it naps curled at a
   fixed spot on the sill, (4, `SILL - 4`). `drawScene` draws it last, in front
   of the sky, sun, moon and skyline; the office (`drawOffice`) shows no cat. Its
   colours (`COLOURS.cat`, `catStripe`) are neither shirts nor steam.

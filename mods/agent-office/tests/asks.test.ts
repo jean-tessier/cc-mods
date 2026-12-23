@@ -39,3 +39,35 @@ test('R33 a late answer to an old ask leaves the agent\'s new one', () => {
   asks.prompting(true)
   expect(asks.toolOf('a1')).toBe('Bash')
 })
+
+test('R33 a hook answering an agent\'s second ask leaves its first one open', () => {
+  const asks = new Asks()
+  asks.open('a1', 'Write')(false)
+  asks.prompting(true)
+  asks.open('a1', 'Bash')(true)
+  expect(asks.toolOf('a1')).toBe('Write')
+})
+
+test('R33 an agent with two asks is named for the prompt on screen: the first its hooks let through', () => {
+  const asks = new Asks()
+  asks.open('a1', 'Write')(false)
+  asks.prompting(true)
+  asks.open('a1', 'Bash')(false)
+  expect(asks.toolOf('a1')).toBe('Write')
+
+  const late = new Asks()
+  const settle = late.open('a1', 'Write')
+  late.open('a1', 'Bash')(false)
+  late.prompting(true)
+  settle(false)
+  expect(late.toolOf('a1')).toBe('Bash')
+})
+
+test('R33 a hook\'s late pass does not reopen an ask already forgotten', () => {
+  const asks = new Asks()
+  const settle = asks.open('a1', 'Write')
+  asks.leave('a1')
+  settle(false)
+  asks.prompting(true)
+  expect(asks.toolOf('a1')).toBeUndefined()
+})
