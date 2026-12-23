@@ -71,3 +71,15 @@ test('R33 a hook\'s late pass does not reopen an ask already forgotten', () => {
   asks.prompting(true)
   expect(asks.toolOf('a1')).toBeUndefined()
 })
+
+test('R33 of two identical calls, one finishing leaves the other\'s ask open', () => {
+  const asks = new Asks()
+  const input = { url: 'https://example.com/' }
+  asks.open('a1', 'WebFetch', input)(false)
+  asks.open('a1', 'WebFetch', input)(false)
+  asks.prompting(true)
+  asks.finish('a1', 'WebFetch', input)
+  expect(asks.toolOf('a1')).toBe('WebFetch')
+  asks.finish('a1', 'WebFetch', input)
+  expect(asks.toolOf('a1')).toBeUndefined()
+})

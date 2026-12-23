@@ -105,7 +105,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   order prompts queue in. The session does not say whose prompt that is: an ask
   that hooks are still deciding counts only when no settled ask is open, since a
   prompt usually waits for the hooks. An ask is forgotten when a hook answers it;
-  when that same call (tool and input) finishes or fails; when the agent's turn
+  when that same call (tool and input) finishes or fails, the oldest of
+  identical ones; when the agent's turn
   ends; or when the session stops waiting on a permission prompt, except one
   still being decided behind a settled one. Nothing else says an ask was
   allowed, so there is an accepted limit: with two asks open, the one allowed
