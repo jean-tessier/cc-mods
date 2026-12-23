@@ -48,9 +48,10 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   picture is identical across frames except for the `!` bubble and the
   cat's snore (R26).
 - **R10 Legend.** One line per occupied desk, in desk order:
-  `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <description>" }`,
+  `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <activity> · <description>" }`,
   where `<mark>` is `! ` for a `waiting` worker (it matches the bubble) and
-  empty otherwise. Colour does not depend on activity.
+  empty otherwise, and `<activity>` is `working`, `waiting` or `idle` (R1).
+  Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the

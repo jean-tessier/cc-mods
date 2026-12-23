@@ -65,7 +65,7 @@ test('the pane draws a picture and a legend line for a running agent, on termina
     const ui = await $.ui.mount({ ...PANE, surface })
 
     expect(await ui.find({ type: 'Image' })).toBeDefined()
-    const line = await ui.find({ type: 'Text', text: /1 Ada · find files/ })
+    const line = await ui.find({ type: 'Text', text: /1 Ada · working · find files/ })
     expect(line?.text).toContain('Ada')
     expect(line?.props.color).toBe('#e53935')
     expect(await ui.find({ type: 'Text', text: /No agents at work/ })).toBeUndefined()
@@ -235,7 +235,7 @@ test('a mod loaded mid-session keeps the office refreshing: no session.start, th
   await clock.advance(500)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
-  expect((await ui.find({ type: 'Text', text: /1 Ada · find files/ }))?.text).toContain('Ada')
+  expect((await ui.find({ type: 'Text', text: /1 Ada · working · find files/ }))?.text).toContain('Ada')
   await ui.unmount()
 })
 
