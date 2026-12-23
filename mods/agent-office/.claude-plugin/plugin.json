@@ -17,6 +17,12 @@
       "title": "Redecorate every",
       "description": "Average frames (½ s each) between decor changes in a cubicle; 1200 ≈ 10 min; 0 never",
       "default": 1200
+    },
+    "autoOpen": {
+      "type": "boolean",
+      "title": "Open automatically",
+      "description": "Open the pane when an agent starts. Off: only /office opens it.",
+      "default": true
     }
   }
 }

@@ -53,10 +53,16 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   empty otherwise, and `<activity>` is `working`, `waiting` or `idle` (R1).
   Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
-  opens it. It also opens when an agent spawns, unless held: once the person
+  opens it. It also opens when an agent spawns, unless R34 turns that off or it is held: once the person
   closes it (`ui.close`, origin `person`, not refused by another mod), spawns
   leave it closed for the rest of that session, while the office runs on (R12).
   `/office` lifts the hold; a new session, `/clear` included, starts without one.
+  The hold does not survive restarting Claude Code, even with `--resume`.
+- **R34 Automatic opening.** The plugin's `userConfig` boolean `autoOpen`
+  (default true) says whether a spawn opens the pane (R11). When false only
+  `/office` opens it, and doing so does not turn automatic opening back on.
+  An open pane stays open, and the office runs on either way (R12). It is the
+  person's setting only: the R29 file cannot set it.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
   adapter reads `$.agent.list()`, arranges the office, advances the frame,
   accrues tenure and redecorates (R27, R28). Every tick writes, so the pane redraws each tick and
@@ -315,7 +321,7 @@ export function encodePng(canvas: Canvas): Uint8Array | undefined          // R3
 
 Subscribes `session.start` (register `/office`, load tenure (R17), read the repo file (R29), start the
 R12 timer and the R17 flush),
-`command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11),
+`command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11, or `autoOpen` is false, R34),
 `ui.close` of the pane (after `next`, record the hold, R11), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
 local offset for R20; with `options.latitude`
