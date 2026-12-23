@@ -9,6 +9,6 @@ export type Office = { desks: readonly (OfficeWorker | null)[]; frame: number; t
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-office': { office: Shaped<Office> }
+    'agent-office': { office: Shaped<Office>; closedIn: string }
   }
 }

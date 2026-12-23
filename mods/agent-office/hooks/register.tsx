@@ -28,6 +28,9 @@ const office = atom(
   { shape: 'office-5' },
 )
 
+// R11: the id of the session in which the person closed the pane. A new session has another id, so the hold never outlives its own.
+const closedIn = atom({ plugin: 'agent-office', key: 'closedIn' } as const, '')
+
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`
 
 // One timer per environment: a reload runs `register` again in a fresh one.
@@ -96,6 +99,7 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
   })
 
   on('command.run', { command: 'office' }, async $ => {
+    await update($, closedIn, () => '')
     await $.ui.open({ id: PANE, title: TITLE })
 
     return { text: 'Agent office opened.' }
@@ -105,9 +109,21 @@ export const register: Register = (on, { latitude, redecorateEvery }) => {
     const spawned = await next(e)
     if (spawned.deny) return spawned
     startTicking($)
-    await $.ui.open({ id: PANE, title: TITLE })
+    const held = await read($, closedIn)
+    if (held === '' || held !== await $.session.id()) await $.ui.open({ id: PANE, title: TITLE })
 
     return spawned
+  })
+
+  on('ui.close', { id: PANE }, async ($, e, next) => {
+    const closed = await next(e)
+    // Another mod may have refused the close: only a pane that is gone was closed.
+    if (e.origin.kind === 'person' && !(await $.ui.panes()).some(p => p.id === PANE)) {
+      const id = await $.session.id()
+      await update($, closedIn, () => id)
+    }
+
+    return closed
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
