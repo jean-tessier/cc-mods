@@ -10,7 +10,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 |---|---|
 | Agent snapshot | One row of `$.agent.list()` reduced to plain data: `id`, `type`, `description`, `status`, `name?`. |
 | Worker | An agent that is still active, shown at a desk. |
-| Activity | What a worker is doing: `working`, `waiting` or `idle`. |
+| Activity | What a worker is doing: `working`, `waiting`, `idle`, or `blocked`: waiting for the person's permission to use a tool (R33). |
+| Ask | An agent's request for permission to use a tool, open until it is answered. |
 | Desk | One cubicle. The office is an ordered list of desks, each empty (`null`) or holding a worker. |
 | Office | The desks plus the animation `frame`. |
 | Badge | The desk's number and shirt colour, joining a worker in the picture to its legend line. |
@@ -21,7 +22,8 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 
 - **R1 Activity.** Status `running` → `working`; `waiting` → `waiting`;
   `idle` and `pending` → `idle`; `completed`, `failed`, `killed` (and any
-  unknown status) → not a worker: they leave the office.
+  unknown status) → not a worker: they leave the office. A worker with an open
+  ask is `blocked` instead, whatever its status (R33).
 - **R2 Name.** A worker's label is `name` if given, else `type`; its task is
   `description`.
 - **R3 Stable desks.** A worker that stays keeps its desk index.
@@ -43,14 +45,15 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R9 Animation.** `working`: monitor lit, arms alternate between frames
   (frame parity) — consecutive frames differ; their coffee steams, swaying
   with frame parity. `waiting`: a `!` bubble over
-  the head, shown on even frames only. `idle`: worker leaning back, monitor
+  the head, shown on even frames only; `blocked` looks the same. `idle`: worker leaning back, monitor
   dim. Empty desk: no worker, monitor off. While no worker is `working`, the
   picture is identical across frames except for the `!` bubble and the
   cat's snore (R26).
 - **R10 Legend.** One line per occupied desk, in desk order:
   `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <activity> · <description>" }`,
-  where `<mark>` is `! ` for a `waiting` worker (it matches the bubble) and
-  empty otherwise, and `<activity>` is `working`, `waiting` or `idle` (R1).
+  where `<mark>` is `! ` for a `waiting` or `blocked` worker (it matches the
+  bubble) and empty otherwise, and `<activity>` is `working`, `waiting` or
+  `idle` (R1), or `needs you: <tool>` for `blocked` (R33).
   Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
   opens it. It also opens when an agent spawns, unless held: once the person
@@ -81,10 +84,24 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   gives `undefined` and the pane draws the `Image`, i.e. its alt.
 - **R32 Alt text.** The `Image` and the `Svg` both carry `summary(desks)` as
   alt: `Office: <n> agents` (`1 agent` for one), then `, <count> <activity>`
-  for each activity (R1) someone is in, in `ACTIVITIES` order, e.g.
-  `Office: 3 agents, 2 working, 1 idle`; with no workers,
+  for each activity (R1) someone is in, in `ACTIVITIES` order, `blocked`
+  reading `needs you` (`need you` for several), e.g.
+  `Office: 3 agents, 1 needs you, 2 working`; with no workers,
   `Office: no agents at work`. Where the alt shows as text it sits right above
   R13's empty-office line, so that line says something else.
+- **R33 Needs you.** `Asks` keeps each agent's latest ask, from its
+  `classic.PermissionRequest`; the main thread's are ignored. A worker is
+  `blocked`, naming the tool, while it has an ask and the session waits on a
+  `permission prompt`. The session does not say whose prompt that is: an ask
+  that hooks are still deciding counts only when no settled ask is open, since a
+  prompt usually waits for the hooks. An ask is forgotten when a hook answers it;
+  when that same call (tool and input) finishes or fails; when the agent's turn
+  ends; or when the session stops waiting on a permission prompt, except one
+  still being decided behind a settled one. Nothing else says an ask was
+  allowed, so there is an accepted limit: with two agents asking, the one
+  allowed first stays marked until the other is answered or its own call ends.
+  Seated above the prompt (the terminal out of fullscreen), the pane is hidden
+  by the engine while a prompt is up; docked, it shows the mark throughout.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item
   (`WALL_DECOR`, `FLOOR_DECOR`, each may be `none`). The pick hashes the key,
@@ -209,11 +226,19 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 
 ```ts
 // hooks/domain/worker.ts
-export const ACTIVITIES = ['working', 'waiting', 'idle'] as const        // R32: the summary's order
+export const ACTIVITIES = ['blocked', 'working', 'waiting', 'idle'] as const        // R32: the summary's order
 export type Activity = (typeof ACTIVITIES)[number]
 export type AgentSnapshot = { id: string; type: string; description: string; status: string; name?: string }
-export type Worker = { id: string; label: string; task: string; activity: Activity }
-export function toWorker(s: AgentSnapshot): Worker | undefined            // R1, R2
+export type Worker = { id: string; label: string; task: string; activity: Activity; tool?: string }
+export function toWorker(s: AgentSnapshot, tool?: string): Worker | undefined // R1, R2, R33
+
+// hooks/domain/asks.ts                                                   R33
+export class Asks {
+  open(agent: string, tool: string, input?: unknown): (isAnswered: boolean) => void // call the result once the hooks have settled
+  finish(agent: string, tool: string, input: unknown): void
+  leave(agent: string): void
+  prompting(isPrompting: boolean): void
+  toolOf(agent: string): string | undefined }                             // the tool a blocked agent asks for
 
 // hooks/domain/seating.ts
 export type Desks = readonly (Worker | null)[]
@@ -313,11 +338,13 @@ export function encodePng(canvas: Canvas): Uint8Array | undefined          // R3
 Subscribes `session.start` (register `/office`, load tenure (R17), read the repo file (R29), start the
 R12 timer and the R17 flush),
 `command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11),
-`ui.close` of the pane (after `next`, record the hold, R11), and
+`ui.close` of the pane (after `next`, record the hold, R11),
+`classic.PermissionRequest`, `classic.PostToolUse`, `classic.PostToolUseFailure`,
+`session.state` and `turn.complete` (all passed on untouched, R33), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
 local offset for R20; with `options.latitude`
 set it passes R24's sun for the local day, R25; the tick passes
-`changeChance` of the R29 `redecorateEvery`, R28). Two atoms: `office: { desks, frame, tenure, decor }` (shape `office-5`)
+`changeChance` of the R29 `redecorateEvery`, R28). Two atoms: `office: { desks, frame, tenure, decor }` (shape `office-6`)
 and `closedIn`, the id of the session in which the person closed the pane (R11),
 declared in `types/index.d.ts`. No rules in the adapter.
 

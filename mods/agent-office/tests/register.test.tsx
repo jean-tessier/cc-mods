@@ -562,3 +562,101 @@ for (const text of ['{"redecorateEvery": -3}', '{redecorateEvery: 1', '"just a s
   test(`R29 an invalid repo value or malformed JSON falls back to the user's value: ${text}`, { options: { redecorateEvery: 0 } }, async ($, on) => {
     expect(await stillHashed($, on, text)).toBe(true)
   })
+
+// R33: Ada at work, the pane's first legend line read a tick after each step.
+const asking = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], decision?: { behavior: 'allow' }) => {
+  const clock = mock.clock(on)
+  on('command.register', () => ({ value: { command: 'office' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.list', () => ({ value: [agent('running')] }))
+  on('session.state', (_, e) => ({ status: e.status }))
+  on('turn.complete', () => ({ text: '' }))
+  on('classic.PermissionRequest', () => decision ? { decision } : {})
+  on('classic.PostToolUse', () => ({}))
+  on('classic.PostToolUseFailure', () => ({}))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  return {
+    ask: (agent_id?: string) => $.classic.PermissionRequest({ tool_name: 'Write', tool_input: { file_path: '/x' }, ...(agent_id && { agent_id }) }),
+    prompt: (isUp: boolean) => $.session.state(isUp ? { status: 'waiting', waitingFor: 'permission prompt' } : { status: 'busy' }),
+    line: async () => {
+      await clock.advance(500)
+      const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+      const text = (await ui.find({ type: 'Text', text: /^1 / }))?.text
+      await ui.unmount()
+      return text
+    },
+  }
+}
+const WORKING = '1 Ada · working · find files', BLOCKED = '1 ! Ada · needs you: Write · find files'
+const done = { tool_name: 'Write', tool_input: { file_path: '/x' }, tool_use_id: 't1', agent_id: 'a1' }
+
+test('R33 a permission request marks its agent within a tick, and the mark clears when the session stops waiting', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  await ask('a1')
+  await prompt(true)
+  expect(await line()).toBe(BLOCKED)
+  await prompt(false)
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 waiting on the person for something else marks nobody', async ($, on) => {
+  const { ask, line } = await asking($, on)
+  await ask('a1')
+  await $.session.state({ status: 'waiting', waitingFor: 'input needed' })
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 the asked call finishing clears the mark; another call, another tool or another agent does not', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  await ask('a1')
+  await prompt(true)
+  await $.classic.PostToolUse({ ...done, tool_name: 'Read', tool_response: '' })
+  await $.classic.PostToolUse({ ...done, tool_input: { file_path: '/y' }, tool_response: '' })
+  await $.classic.PostToolUse({ ...done, agent_id: 'a2', tool_response: '' })
+  expect(await line()).toBe(BLOCKED)
+  await $.classic.PostToolUse({ ...done, tool_response: '' })
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 the asked call failing clears the mark', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  await ask('a1')
+  await prompt(true)
+  await $.classic.PostToolUseFailure({ ...done, error: 'no' })
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 the agent\'s turn ending clears the mark; the main turn ending does not', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  const end = { answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as const
+  await ask('a1')
+  await prompt(true)
+  await $.turn.complete(end)
+  expect(await line()).toBe(BLOCKED)
+  await $.turn.complete({ ...end, agentId: 'a1' })
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 an ask answered by a hook marks nobody, and its answer passes through', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on, { behavior: 'allow' })
+  expect(await ask('a1')).toEqual({ decision: { behavior: 'allow' } })
+  await prompt(true)
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 a main-thread request marks nobody', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  await ask()
+  await prompt(true)
+  expect(await line()).toBe(WORKING)
+})
+
+test('R33 an allowed agent is not marked again at the next prompt', async ($, on) => {
+  const { ask, prompt, line } = await asking($, on)
+  await ask('a1')
+  await prompt(true)
+  await prompt(false)
+  await ask('a2')
+  await prompt(true)
+  expect(await line()).toBe(WORKING)
+})

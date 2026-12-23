@@ -19,3 +19,11 @@ test('R2 label is name when given, else type; task is description', () => {
   expect(toWorker(snap('running', { name: 'Ada' }))).toEqual({ id: 'a1', label: 'Ada', task: 'find files', activity: 'working' })
   expect(toWorker(snap('running'))?.label).toBe('Explore')
 })
+
+test('R33 a running agent with an open ask is blocked, and names the tool', () => {
+  expect(toWorker(snap('running'), 'Write')).toEqual({ id: 'a1', label: 'Explore', task: 'find files', activity: 'blocked', tool: 'Write' })
+})
+
+test('R33 an ended agent is never blocked', () => {
+  for (const s of ['completed', 'failed', 'killed']) expect(toWorker(snap(s), 'Write')).toBeUndefined()
+})
