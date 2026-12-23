@@ -153,25 +153,60 @@ test('with no agents the pane says they will appear here, under the empty office
   await ui.unmount()
 })
 
-test('R13 above the prompt the pane shows the summary and legend, and no picture', async ($, on) => {
+// The pane above the terminal's prompt, `bodyRows` tall at most, with `count` agents at work: its elements, top to bottom.
+async function abovePrompt($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], bodyRows: number, count: number) {
   const clock = mock.clock(on)
-  let agents: AgentInfo[] = []
   on('command.register', () => ({ value: { command: 'office' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('agent.list', () => ({ value: agents }))
-  const shown = async () => {
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, placement: 'inline' } })
-    expect(await ui.find({ type: 'Image' })).toBeUndefined()
-    const lines = (await ui.findAll({ type: 'Text' })).map(line => line.text)
-    await ui.unmount()
-    return lines
-  }
-
+  on('agent.list', () => ({ value: Array.from({ length: count }, (_, i) => ({ ...agent('running'), id: `a${i}` })) }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  expect(await shown()).toEqual(['Office: no agents at work', 'Agents appear here when they start.'])
-  agents = [agent('running')]
   await clock.advance(500)
-  expect(await shown()).toEqual(['Office: 1 agent, 1 working', '1 Ada · working · find files'])
+  const props = { ...PANE.props, placement: 'inline', bodyColumns: 216, scroll: { offset: 0, bodyRows } } as const
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props })
+  const image = await ui.find({ type: 'Image' })
+  const lines = await ui.findAll({ type: 'Text' })
+  const order = (await ui.find({ type: 'Box' }))?.children.map(child => (child as { type: string }).type)
+  await ui.unmount()
+  return { image: image?.props, text: lines.map(line => line.text), wraps: lines.map(line => line.props.wrap), order }
+}
+
+for (const bodyRows of [11, 13]) {
+  test(`R13 above the prompt with ${bodyRows} rows the pane shows the summary and legend, and no picture`, async ($, on) => {
+    const { image, text } = await abovePrompt($, on, bodyRows, 1)
+    expect(image).toBeUndefined()
+    expect(text).toEqual(['Office: 1 agent, 1 working', '1 Ada · working · find files'])
+  })
+}
+
+test('R13 above the prompt with 11 rows an empty office shows its summary and no picture', async ($, on) => {
+  const { image, text } = await abovePrompt($, on, 11, 0)
+  expect(image).toBeUndefined()
+  expect(text).toEqual(['Office: no agents at work', 'Agents appear here when they start.'])
+})
+
+test('R13 above the prompt with 21 rows the legend comes before a picture that fits with it', async ($, on) => {
+  const { image, text, wraps, order } = await abovePrompt($, on, 21, 1)
+  expect([image?.columns, image?.rows, image?.alt]).toEqual([42, 20, 'Office: 1 agent, 1 working'])
+  expect(text).toEqual(['1 Ada · working · find files'])
+  expect(wraps).toEqual(['truncate-end']) // a wrapped line would push the picture's foot out
+  expect(order).toEqual(['Text', 'Image'])
+})
+
+test('R13 above the prompt with 21 rows an empty office keeps its picture, under the empty-office line', async ($, on) => {
+  const { image, text } = await abovePrompt($, on, 21, 0)
+  expect(image?.rows).toBe(20)
+  expect(text).toEqual(['Agents appear here when they start.'])
+})
+
+test('R13 above the prompt with 21 rows a fifth agent still leaves room for the picture', async ($, on) => {
+  const { image } = await abovePrompt($, on, 21, 5)
+  expect(image?.rows).toBe(16)
+})
+
+test('R13 above the prompt with 21 rows a sixth agent pushes the picture out', async ($, on) => {
+  const { image, text } = await abovePrompt($, on, 21, 6)
+  expect(image).toBeUndefined()
+  expect(text.length).toBe(7) // the summary and six legend lines
 })
 
 test('R13 docked, the picture stays above the legend', async ($, on) => {

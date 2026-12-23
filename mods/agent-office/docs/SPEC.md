@@ -67,9 +67,13 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   pane's `bodyColumns`, rows = `round(columns * height / width / 2)`
   (cells are ~1:2), then the legend; with no workers, a dim
   `Agents appear here when they start.` line under the empty office.
-  In a terminal, a pane seated above the prompt (`placement` `inline`) has too
-  few rows for the picture: it draws none, and shows `summary(desks)` (R32) as
-  text in its place. Other surfaces keep the picture in every seat.
+  In a terminal, a pane seated above the prompt (`placement` `inline`) is short
+  of rows. There the text comes first, one row a line, and the picture under it,
+  sized by `fitAbovePrompt` to the width and to the rows left of
+  `scroll.bodyRows` (the most the body may take, not the rows showing). Under
+  `MIN_COLUMNS = 34` columns (16 rows for the minimum office) it is not drawn,
+  and `summary(desks)` (R32) stands as text above the legend instead. Other
+  surfaces draw it as when docked, in every seat.
 - **R30 Picture source.** The `Image` is handed `pictureSource(canvas)`: an
   8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
   the terminal protocol's 4096-character chunk, so each tick sends one short
@@ -301,10 +305,12 @@ export function isLit(building: number, cell: number, minuteOfDay: number): bool
 export function drawSkyline(c: Canvas, day: boolean, minuteOfDay: number): void // R22, R23
 
 // hooks/domain/scene.ts
+export const sceneSize: (desks: number) => { width: number; height: number } // R7
 export function drawScene(desks: Desks, frame: number, tenure: Tenure, minuteOfDay: number, sun?: SunTimes, decor?: readonly Decor[]): Canvas // R7, R20, R25, R27; R18, R19: the cat and its ? on the sill; R26: its snore
 
 // hooks/domain/picture.ts
 export function fitPicture(bodyColumns: number, width: number, height: number): { columns: number; rows: number } // R13
+export function fitAbovePrompt(bodyColumns: number, freeRows: number, width: number, height: number): { columns: number; rows: number } | undefined // R13
 export function pictureSource(canvas: Canvas): { png: string } | { rgba: string; width: number; height: number } // R30, base64
 
 // hooks/domain/svg.ts

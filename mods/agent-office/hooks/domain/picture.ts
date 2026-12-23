@@ -9,6 +9,14 @@ export function fitPicture(bodyColumns: number, width: number, height: number): 
   return { columns, rows: clamp(Math.round((columns * height) / width / 2)) }
 }
 
+const MIN_COLUMNS = 34 // about the docked pane's 38; much smaller, the workers get hard to make out
+
+// R13: above the prompt rows are short too; undefined when the picture would be too small.
+export function fitAbovePrompt(bodyColumns: number, freeRows: number, width: number, height: number): { columns: number; rows: number } | undefined {
+  const columns = Math.min(bodyColumns, Math.floor((freeRows * 2 * width) / height))
+  return columns < MIN_COLUMNS ? undefined : fitPicture(columns, width, height)
+}
+
 const base64 = (bytes: Uint8Array) => (bytes as Uint8Array & { toBase64(): string }).toBase64()
 
 // R30: the picture as the Image takes it, a PNG or, with too many colours for one, the raw pixels.

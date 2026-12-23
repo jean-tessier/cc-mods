@@ -15,7 +15,7 @@ Close it yourself and it stays closed for the rest of the session, until `/offic
 The picture needs a terminal that draws inline images; VS Code and the
 mobile apps get it as an SVG. Elsewhere, and for an office too big for an
 SVG, its alt text (`Office: 3 agents, 2 working, 1 idle`) and the legend still show.
-In a terminal, a pane above the prompt shows just that text and the legend; the picture needs the fullscreen layout, 110 columns or wider.
+In a terminal, a pane above the prompt puts the legend first and drops the picture when there is no room for it, as in a small window or with many agents.
 
 ## Setting your latitude
 
