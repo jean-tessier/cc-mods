@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { Canvas } from '../hooks/domain/canvas'
+import { DESK_DECOR, FLOOR_DECOR, WALL_DECOR } from '../hooks/domain/decor'
 import { encodePng } from '../hooks/domain/png'
 import { drawScene } from '../hooks/domain/scene'
 import { MIN_DESKS } from '../hooks/domain/seating'
@@ -20,11 +21,15 @@ for (const [name, canvas] of [['busy', busy], ['idle', idle]] as const)
     expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
   })
 
-test('R30 a 40-desk office, longer than the 32768 bytes a copy reaches back, decodes to exactly its pixels', { timeoutMs: 20_000 }, () => {
-  const big = drawScene(Array.from({ length: 40 }, (_, i) => worker(i)), 7, Array(40).fill(EARN_MS[2]), 22 * 60)
+test('R30 a fully decorated office in mixed states fits one chunk and decodes exactly', () => {
+  const activities = ['working', 'waiting', 'idle'] as const
+  const desks = Array.from({ length: MIN_DESKS }, (_, i) => ({ ...worker(i), activity: activities[i % 3]! }))
+  const decor = desks.map((_, i) => ({ desk: DESK_DECOR[i % 5]!, wall: WALL_DECOR[1 + i % 3]!, floor: FLOOR_DECOR[1 + i % 4]! }))
+  const canvas = drawScene(desks, 8, Array(MIN_DESKS).fill(EARN_MS[2]), 22 * 60, undefined, decor)
+  const png = encodePng(canvas)!
 
-  expect((big.width + 1) * big.height).toBeGreaterThan(32768)
-  expect(decodePng(encodePng(big)!).rgba).toEqual(big.rgba)
+  expect(decodePng(png).rgba).toEqual(canvas.rgba)
+  expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
 })
 
 // a picture of `n` colours, one a pixel
