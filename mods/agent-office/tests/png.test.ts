@@ -1,9 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 import { Canvas } from '../hooks/domain/canvas'
-import { encodePng } from '../hooks/domain/png'
+import type { Decor } from '../hooks/domain/decor'
+import { DISTANCES, encodePng } from '../hooks/domain/png'
 import { drawScene } from '../hooks/domain/scene'
+import { sunTimes } from '../hooks/domain/season'
 import { MIN_DESKS } from '../hooks/domain/seating'
 import { EARN_MS } from '../hooks/domain/tenure'
+import type { Activity } from '../hooks/domain/worker'
 import { decodePng } from './decodePng'
 
 const worker = (i: number) => ({ id: `a${i}`, label: 'Ada', task: 'find files', activity: 'working' as const })
@@ -20,11 +23,23 @@ for (const [name, canvas] of [['busy', busy], ['idle', idle]] as const)
     expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
   })
 
-test('R30 a 40-desk office, longer than the 32768 bytes a copy reaches back, decodes to exactly its pixels', { timeoutMs: 20_000 }, () => {
-  const big = drawScene(Array.from({ length: 40 }, (_, i) => worker(i)), 7, Array(40).fill(EARN_MS[2]), 22 * 60)
+test('R30 no copy reaches further back than deflate can', () => expect(Math.max(...DISTANCES)).toBeLessThanOrEqual(32768))
 
-  expect((big.width + 1) * big.height).toBeGreaterThan(32768)
-  expect(decodePng(encodePng(big)!).rgba).toEqual(big.rgba)
+// The hardest known office of 12 for an encoder that misses the diagonal cubicles: found by hill-climbing.
+const HARD = [
+  'null plant picture cabinet', 'working cactus note beanbag', 'waiting photo none ficus', 'working lamp pennant ficus',
+  'working lamp note beanbag', 'waiting books pennant ficus', 'idle plant picture cabinet', 'null photo note cabinet',
+  'waiting photo pennant ficus', 'null lamp picture cabinet', 'working books note beanbag', 'waiting cactus picture bin',
+].map(d => d.split(' '))
+
+test('R30 a fully decorated office in mixed states fits one chunk and decodes exactly', () => {
+  const desks = HARD.map(([activity], i) => activity === 'null' ? null : { ...worker(i), activity: activity as Activity })
+  const decor = HARD.map(([, desk, wall, floor]) => ({ desk, wall, floor }) as Decor)
+  const canvas = drawScene(desks, 1136, Array(MIN_DESKS).fill(EARN_MS[2]), 175, sunTimes(46.27, 226), decor)
+  const png = encodePng(canvas)!
+
+  expect(decodePng(png).rgba).toEqual(canvas.rgba)
+  expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
 })
 
 // a picture of `n` colours, one a pixel

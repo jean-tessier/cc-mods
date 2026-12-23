@@ -1,4 +1,5 @@
 import type { Canvas } from './canvas'
+import { CUBICLE, DESKS_PER_ROW } from './seating'
 
 // R30: a small indexed PNG. The mod's sandbox has no compressor, so this one is written out: enough
 // deflate (RFC 1951) for flat pixel art, not a general encoder.
@@ -24,8 +25,16 @@ function adler32(bytes: Uint8Array): number {
   return (b << 16) | a
 }
 
-// One fixed-Huffman block. A run of 3 or more bytes seen before is a copy: the longest of the last TRIES.
-const TRIES = 8 // keeps a full office of 12 in one 4096-character chunk, for a few ms a picture
+// How far back the office repeats itself, in bytes: a flat run; the cubicles to the left; one and two pixel rows up;
+// the cubicles of the row above, from 3 to the right to 3 to the left; two rows of cubicles up.
+// Without the diagonal ones, some offices of 12 outgrow the chunk. Deflate reaches 32768.
+const ROW = DESKS_PER_ROW * CUBICLE + 1 // a pixel row, with its filter byte
+const ABOVE = CUBICLE * ROW // the same cubicle, one row of cubicles up
+export const DISTANCES = [
+  1, CUBICLE, 2 * CUBICLE, 3 * CUBICLE, ROW, 2 * ROW, ...[-3, -2, -1, 0, 1, 2, 3].map(n => ABOVE + n * CUBICLE), 2 * ABOVE,
+]
+
+// One fixed-Huffman block. A run of 3 or more bytes that repeats at one of DISTANCES is a copy: the longest.
 function deflate(bytes: Uint8Array): number[] {
   const out: number[] = []
   let used = 8 // bits taken in the last byte
@@ -52,22 +61,16 @@ function deflate(bytes: Uint8Array): number[] {
 
   number(1, 1) // the last block
   number(1, 2) // fixed Huffman
-  const seen = new Map<number, readonly number[]>() // three bytes to where they were, latest first
-  for (let i = 0, next = 0; i < bytes.length; i++) {
-    const key = (bytes[i]! << 16) | (bytes[i + 1]! << 8) | bytes[i + 2]!
-    const starts = seen.get(key) ?? []
-    if (i + 2 < bytes.length) seen.set(key, [i, ...starts.slice(0, TRIES - 1)])
-    if (i < next) continue // inside a copy
-    let length = 0, from = 0
-    for (const start of starts) {
-      if (i - start > 32768) break // as far back as deflate reaches
-      let n = 0 // up to 257: deflate's longest, 258, has a code of its own
-      while (n < 257 && i + n < bytes.length && bytes[start + n] === bytes[i + n]) n++
-      if (n > length) { length = n; from = start }
+  for (let i = 0; i < bytes.length;) {
+    let length = 0, distance = 0
+    for (const d of DISTANCES) {
+      let n = 0 // up to 257: deflate's longest, 258, has a code of its own. Before the first byte nothing matches
+      while (n < 257 && i + n < bytes.length && bytes[i + n - d] === bytes[i + n]) n++
+      if (n > length) { length = n; distance = d }
     }
-    if (length < 3) { symbol(bytes[i]!); continue }
-    copy(length, i - from)
-    next = i + length
+    if (length < 3) { symbol(bytes[i++]!); continue }
+    copy(length, distance)
+    i += length
   }
   symbol(256)
   return out
