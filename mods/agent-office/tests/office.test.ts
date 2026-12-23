@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import { ACTIVITIES } from '../hooks/domain/worker'
 import type { Activity, Worker } from '../hooks/domain/worker'
 import type { Canvas } from '../hooks/domain/canvas'
 import { CUBICLE, DESKS_PER_ROW, drawOffice } from '../hooks/domain/office'
@@ -51,18 +52,26 @@ test('R9 idle: frames are identical', () => {
   expect(same(drawOffice([w('idle')], 0), drawOffice([w('idle')], 1))).toBe(true)
 })
 
-test('R9 waiting: bubble on even frames only', () => {
-  const f = [0, 1, 2, 3].map(n => drawOffice([w('waiting')], n))
-  expect(same(f[0]!, f[1]!)).toBe(false)
-  expect(same(f[0]!, f[2]!)).toBe(true)
-  expect(same(f[1]!, f[3]!)).toBe(true)
+// desk 1, whose shirt is blue: desk 0's is the red of the !
+const at1 = (activity: Activity, frame: number) => drawOffice([null, w(activity)], frame)
+
+test('R9 waiting shows the … bubble, never the red !', () => {
+  for (const f of [0, 1]) {
+    expect(colours(at1('waiting', f), 1).has(COLOURS.wonder)).toBe(true)
+    for (const mark of ['R', 'B']) expect(colours(at1('waiting', f), 1).has(PALETTE[mark]!)).toBe(false)
+  }
 })
 
-test('R9 blocked shows the !, on even frames', () => {
-  const f = [0, 1, 2].map(n => drawOffice([w('blocked')], n))
-  expect(same(f[0]!, drawOffice([w('waiting')], 0))).toBe(true)
-  expect(same(f[0]!, f[1]!)).toBe(false)
-  expect(same(f[0]!, f[2]!)).toBe(true)
+test('R9 blocked shows the red !, never the … bubble', () => {
+  for (const f of [0, 1]) {
+    for (const mark of ['R', 'B']) expect(colours(at1('blocked', f), 1).has(PALETTE[mark]!)).toBe(true)
+    expect(colours(at1('blocked', f), 1).has(COLOURS.wonder)).toBe(false)
+  }
+})
+
+test('R9 the four activities look different on every frame', () => {
+  for (const f of [0, 1])
+    expect(new Set(ACTIVITIES.map(a => at1(a, f).rgba.join())).size).toBe(4)
 })
 
 test('R9 empty office does not animate', () => {

@@ -2,7 +2,7 @@
 
 Watch the agents of a Claude Code session at work. Each active subagent or
 teammate gets a cubicle in a small pixel-art office: typing when it runs, a
-`!` over its head when it waits or needs your permission, leaning back when idle. It leaves when it
+red `!` by its head when it needs your permission, a calm `…` when it waits on other work, leaning back when idle. It leaves when it
 finishes. A window above the cubicles shows a day or night sky by your local time, behind a city skyline whose windows light up at night;
 the sun crosses it from 06:00 to 18:00 (or by your latitude's season, below) and the moon by night, with a warm dawn and dusk. An office cat strolls along the windowsill while anyone works, stopping
 to wonder at each end, and naps on the sill, snoring "zzZ", when no one does. Each cubicle earns decor as agents
@@ -11,7 +11,8 @@ picture names each desk's agent, whether it is working, waiting or idle, and
 its task. An agent waiting for your permission gets the red `!` and says so,
 and for which tool: `2 ! Bob · needs you: Write · review`. When two agents ask
 at once, the one you answer first can keep its mark until you answer the other
-or its tool finishes. In a terminal that is not in fullscreen mode, Claude Code
+or its tool finishes. An agent waiting for you to approve its plan gets the calm
+`…`, not the `!`: Claude Code reports it like any other wait. In a terminal that is not in fullscreen mode, Claude Code
 hides the pane while a prompt is open, so there you see the mark only briefly.
 
 Open the pane with `/office`; it also opens by itself when an agent starts.

@@ -44,14 +44,16 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   whose shirt is `SHIRTS[index % SHIRTS.length]`.
 - **R9 Animation.** `working`: monitor lit, arms alternate between frames
   (frame parity) — consecutive frames differ; their coffee steams, swaying
-  with frame parity. `waiting`: a `!` bubble over
-  the head, shown on even frames only; `blocked` looks the same. `idle`: worker leaning back, monitor
+  with frame parity. `blocked`: a red `!` bubble
+  beside the head. `waiting`: a smaller, neutral `…` bubble there instead, since
+  it is usually on the agent's own background work. The engine does not tell a
+  plan approval from other waits, so that gets the `…` too. Both bubbles show on
+  every frame, so the four activities always look different. `idle`: worker leaning back, monitor
   dim. Empty desk: no worker, monitor off. While no worker is `working`, the
-  picture is identical across frames except for the `!` bubble and the
-  cat's snore (R26).
+  picture is identical across frames except for the cat's snore (R26).
 - **R10 Legend.** One line per occupied desk, in desk order:
   `{ color: SHIRTS[i % n], text: "<i+1> <mark><label> · <activity> · <description>" }`,
-  where `<mark>` is `! ` for a `waiting` or `blocked` worker (it matches the
+  where `<mark>` is `! ` for a `blocked` worker only (it matches the
   bubble) and empty otherwise, and `<activity>` is `working`, `waiting` or
   `idle` (R1), or `needs you: <tool>` for `blocked` (R33).
   Colour does not depend on activity.
@@ -69,7 +71,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
   adapter reads `$.agent.list()`, arranges the office, advances the frame,
   accrues tenure and redecorates (R27, R28). Every tick writes, so the pane redraws each tick and
-  reads the clock for its sky (R20): working and waiting workers animate
+  reads the clock for its sky (R20): working workers animate
   (R9), and with no one `working` the cat naps and snores (R26). Ticks with
   no `working` desk earn no tenure (R15).
 - **R13 Drawing.** The pane draws the scene (R7, R20) as one `Image` sized to the

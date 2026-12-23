@@ -6,7 +6,7 @@ import { decorate } from './decor'
 import type { Decor } from './decor'
 import { itemsEarned } from './tenure'
 import type { Tenure } from './tenure'
-import { BUBBLE, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING } from './sprites'
+import { BUBBLE, CHAIR, COLOURS, DECOR, KEYBOARD, LEANING, MONITOR, MOUSE, MUG, PALETTE, SHIRTS, STEAM, TYPING, WAIT_BUBBLE } from './sprites'
 
 export { CUBICLE, DESKS_PER_ROW }
 
@@ -63,7 +63,8 @@ function drawCubicle(c: Canvas, x: number, y: number, worker: Worker | null, shi
   if (worker?.activity === 'working') stamp(c, TYPING[frame % 2]!, x + 12, y + 13, { S: shirt })
   else if (worker) stamp(c, LEANING, x + 12, y + 16, { S: shirt })
   stamp(c, CHAIR, x + 13, y + 21, {})
-  if (isWaiting && frame % 2 === 0) stamp(c, BUBBLE, x + 22, y + 9, {})
+  if (activity === 'blocked') stamp(c, BUBBLE, x + 22, y + 9, {})
+  if (activity === 'waiting') stamp(c, WAIT_BUBBLE, x + 23, y + 9, {})
 }
 
 export function stamp(c: Canvas, sprite: readonly string[], x: number, y: number, extra: Record<string, number>) {
