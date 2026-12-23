@@ -53,7 +53,10 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   empty otherwise, and `<activity>` is `working`, `waiting` or `idle` (R1).
   Colour does not depend on activity.
 - **R11 Pane.** Pane id `agent-office`, title `Agent office`. `/office`
-  opens it. It also opens when an agent spawns.
+  opens it. It also opens when an agent spawns, unless held: once the person
+  closes it (`ui.close`, origin `person`, not refused by another mod), spawns
+  leave it closed for the rest of that session, while the office runs on (R12).
+  `/office` lifts the hold; a new session, `/clear` included, starts without one.
 - **R12 Refresh.** While the session runs, every `TICK_MS = 500` ms the
   adapter reads `$.agent.list()`, arranges the office, advances the frame,
   accrues tenure and redecorates (R27, R28). Every tick writes, so the pane redraws each tick and
@@ -71,8 +74,11 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   8-bit indexed PNG holding exactly the canvas's pixels. The minimum office fits
   the terminal protocol's 4096-character chunk, so each tick sends one short
   command. The raw pixels took 20 chunks, the likely (inferred, not
-  established) cause of the picture flashing in Ghostty. A canvas of more than
-  256 colours, which no scene reaches, is handed over as raw `rgba` instead.
+  established) cause of the picture flashing in Ghostty. Its deflate looks for
+  repeats only where the art has them (pixel rows; cubicles beside, above and
+  diagonal), so a tick stays cheap; more than 12 desks can take more than one
+  chunk. A canvas of more than 256 colours, which no scene reaches, is handed
+  over as raw `rgba` instead.
 - **R31 SVG fallback.** VS Code and the mobile apps always draw an `Image`'s
   alt, so there the pane draws `Svg` with `svgSource(canvas, 4)`: one `<path>`
   per colour, a `M x y h n v1 h-n z` subpath per row run, `crispEdges`, viewBox
@@ -312,11 +318,13 @@ export function encodePng(canvas: Canvas): Uint8Array | undefined          // R3
 
 Subscribes `session.start` (register `/office`, load tenure (R17), read the repo file (R29), start the
 R12 timer and the R17 flush),
-`command.run` `/office`, `agent.spawn` (after `next`, open the pane), and
+`command.run` `/office`, `agent.spawn` (after `next`, open the pane unless held, R11),
+`ui.close` of the pane (after `next`, record the hold, R11), and
 `ui.render` `Pane` `agent-office` (R13; it reads `$.clock.now()` and the
 local offset for R20; with `options.latitude`
 set it passes R24's sun for the local day, R25; the tick passes
-`changeChance` of the R29 `redecorateEvery`, R28). One atom: `office: { desks, frame, tenure, decor }` (shape `office-5`)
+`changeChance` of the R29 `redecorateEvery`, R28). Two atoms: `office: { desks, frame, tenure, decor }` (shape `office-5`)
+and `closedIn`, the id of the session in which the person closed the pane (R11),
 declared in `types/index.d.ts`. No rules in the adapter.
 
 ## Slices (one commit each, test first)

@@ -10,6 +10,7 @@ import { EARN_MS } from '../hooks/domain/tenure'
 import { drawWindow, WINDOW_H } from '../hooks/domain/window'
 import { COLOURS } from '../hooks/domain/sprites'
 import { decodePng } from './decodePng'
+import { register } from '../hooks/register'
 
 const PANE = {
   plugin: 'agent-office',
@@ -320,6 +321,96 @@ test('a denied spawn started nothing, so the pane stays closed', async ($, on) =
 
   expect(result.deny).toBe('no')
   expect(opened).toEqual([])
+})
+
+// R11: the kit's `$` cannot raise a person's `ui.close`, so these run the mod's own hooks over a small engine.
+function session() {
+  const seen = { up: false, opens: 0, id: 's1', isRefusing: false, tick: undefined as (() => Promise<void>) | undefined, listed: 0 }
+  const kept = new Map<string, { value: unknown; version: number }>()
+  const $ = {
+    state: {
+      get: async (ref: { key: string }) => kept.get(ref.key) ?? { value: undefined, version: 0 },
+      set: async (ref: { key: string }, value: unknown) => {
+        const version = (kept.get(ref.key)?.version ?? 0) + 1
+        kept.set(ref.key, { value, version })
+        return { isSet: true, version }
+      },
+    },
+    ui: { open: async () => { seen.up = true; seen.opens++; return { isPlaced: true } }, panes: async () => (seen.up ? [{ id: 'agent-office' }] : []) },
+    session: { id: async () => seen.id },
+    clock: { every: (ms: number, tick: () => Promise<void>) => { if (ms === 500) seen.tick = tick } },
+    agent: { list: async () => { seen.listed++; return [] } },
+  }
+  type Hook = (...args: unknown[]) => Promise<unknown>
+  const hooks = new Map<string, { id?: string; hook: Hook }>()
+  register(((event: string, ...rest: unknown[]) => { hooks.set(event, { ...(rest.length > 1 ? rest[0] as object : {}), hook: rest.at(-1) as Hook }) }) as never, {} as never)
+  const fire = async (event: string, e: { id?: string }, next: () => unknown) => {
+    const on = hooks.get(event)
+    return on && (on.id ?? e.id) === e.id ? on.hook($, e, next) : next()
+  }
+
+  return {
+    seen,
+    spawn: () => fire('agent.spawn', {}, async () => ({ model: 'm', agentId: 'a1' })),
+    office: () => fire('command.run', {}, () => undefined),
+    close: (kind: 'person' | 'unload', id = 'agent-office') =>
+      fire('ui.close', { id, origin: { kind } } as { id: string }, async () => { seen.up = seen.isRefusing }),
+  }
+}
+
+test('R11 after the person closes the pane a spawn does not open it', async () => {
+  const { seen, spawn, close } = session()
+  await close('person')
+
+  expect(await spawn()).toEqual({ model: 'm', agentId: 'a1' })
+  expect(seen.opens).toBe(0)
+  await seen.tick?.()
+  expect(seen.listed).toBe(1) // the office runs on, unseen
+})
+
+test('R11 /office reopens it, and later spawns open it again', async () => {
+  const { seen, spawn, office, close } = session()
+  await close('person')
+  await spawn()
+  expect(seen.opens).toBe(0)
+
+  await office()
+  expect(seen.opens).toBe(1)
+  await spawn()
+  expect(seen.opens).toBe(2)
+})
+
+test('R11 a close by unload does not hold it', async () => {
+  const { seen, spawn, close } = session()
+  await close('unload')
+  await spawn()
+  expect(seen.opens).toBe(1)
+})
+
+test('R11 closing another mod\'s pane does not hold it', async () => {
+  const { seen, spawn, close } = session()
+  await close('person', 'other')
+  await spawn()
+  expect(seen.opens).toBe(1)
+})
+
+test('R11 a close another mod refused does not hold it', async () => {
+  const { seen, spawn, close } = session()
+  await spawn()
+  seen.isRefusing = true
+  await close('person')
+  await spawn()
+  expect(seen.opens).toBe(2)
+})
+
+test('R11 the hold ends with its session', async () => {
+  const { seen, spawn, close } = session()
+  await close('person')
+  await spawn()
+  expect(seen.opens).toBe(0)
+  seen.id = 's2' // as after /clear: the same process, a new session
+  await spawn()
+  expect(seen.opens).toBe(1)
 })
 
 test('working at a desk for 2 minutes earns it a desk item', { options: { redecorateEvery: 0 } }, async ($, on) => {
