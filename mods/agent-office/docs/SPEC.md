@@ -99,7 +99,7 @@ cubicles, in a pane beside the chat. Deviations go to `docs/DECISIONS.md`
   alt: `Office: <n> agents` (`1 agent` for one), then `, <count> <activity>`
   for each activity (R1) someone is in, in `ACTIVITIES` order, e.g.
   `Office: 3 agents, 2 working, 1 idle`; with no workers,
-  `Office: no agents at work`. Where the alt shows as text it sits right above
+  `Office: no agents at work`. Where the alt shows as text it sits next to
   R13's empty-office line, so that line says something else.
 - **R14 Decor.** A cubicle is adorned from its desk index: `decorate("desk-<i>")`
   picks one desk item (`DESK_DECOR`), one wall item and one floor item

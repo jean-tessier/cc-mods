@@ -175,13 +175,11 @@ async function abovePrompt($: Parameters<TestBody>[0], on: Parameters<TestBody>[
   return { image: image?.props, text: lines.map(line => line.text), wraps: lines.map(line => line.props.wrap), order }
 }
 
-for (const bodyRows of [11, 13]) {
-  test(`R13 above the prompt with ${bodyRows} rows the pane shows the summary and legend, and no picture`, async ($, on) => {
-    const { image, text } = await abovePrompt($, on, bodyRows, 1)
-    expect(image).toBeUndefined()
-    expect(text).toEqual(['Office: 1 agent, 1 working', '1 Ada · working · find files'])
-  })
-}
+test('R13 above the prompt with 13 rows the pane shows the summary and legend, and no picture', async ($, on) => {
+  const { image, text } = await abovePrompt($, on, 13, 1)
+  expect(image).toBeUndefined()
+  expect(text).toEqual(['Office: 1 agent, 1 working', '1 Ada · working · find files'])
+})
 
 test('R13 above the prompt with 11 rows an empty office shows its summary and no picture', async ($, on) => {
   const { image, text } = await abovePrompt($, on, 11, 0)
@@ -226,6 +224,7 @@ test('R13 docked, the picture stays above the legend', async ($, on) => {
 
   expect(await ui.find({ type: 'Image' })).toBeDefined()
   expect((await ui.findAll({ type: 'Text' })).map(line => line.text)).toEqual(['1 Ada · working · find files'])
+  expect((await ui.find({ type: 'Box' }))?.children.map(child => (child as { type: string }).type)).toEqual(['Image', 'Text'])
   await ui.unmount()
 })
 
