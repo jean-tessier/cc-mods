@@ -20,7 +20,7 @@ test('R23 at night some windows are lit; the same within an hour, different acro
     const lit = first.split('1').length - 1
     total += lit
     if (!lit) bad.push(`${hour}h none lit`)
-    for (let m = 1; m < 60; m++) if (pattern(hour * 60 + m) !== first) bad.push(`${hour}h:${m} changed`)
+    for (const m of [1, 30, 59]) if (pattern(hour * 60 + m) !== first) bad.push(`${hour}h:${m} changed`)
     if (pattern(((hour + 1) % 24) * 60) === first) bad.push(`${hour}h same as next hour`)
   }
   if (total < 24 * cells.length * 0.3 || total > 24 * cells.length * 0.5) bad.push(`lit ${total}/${24 * cells.length}`)

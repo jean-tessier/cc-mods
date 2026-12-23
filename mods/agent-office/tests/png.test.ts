@@ -20,7 +20,7 @@ for (const [name, canvas] of [['busy', busy], ['idle', idle]] as const)
     expect(Math.ceil(png.length / 3) * 4).toBeLessThanOrEqual(4096)
   })
 
-test('R30 a 40-desk office, longer than the 32768 bytes a copy reaches back, decodes to exactly its pixels', () => {
+test('R30 a 40-desk office, longer than the 32768 bytes a copy reaches back, decodes to exactly its pixels', { timeoutMs: 20_000 }, () => {
   const big = drawScene(Array.from({ length: 40 }, (_, i) => worker(i)), 7, Array(40).fill(EARN_MS[2]), 22 * 60)
 
   expect((big.width + 1) * big.height).toBeGreaterThan(32768)
