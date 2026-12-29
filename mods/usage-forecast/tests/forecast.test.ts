@@ -11,6 +11,10 @@ test('75% used 3h into a 5h window shows "out in ~1h"', () => {
   expect(usageLine([limit('five_hour', 75, 2 * H)], NOW)).toBe('5h 75% · out in ~1h (resets in 2h)')
 })
 
+test('80% used 5 days into a 7-day window shows "out in ~1d6h"', () => {
+  expect(usageLine([limit('seven_day', 80, 48 * H)], NOW)).toBe('7d 80% · out in ~1d6h (resets in 2d)')
+})
+
 test('a window that resets before it runs out lasts until reset', () => {
   expect(usageLine([limit('seven_day', 31, 84 * H)], NOW)).toBe('7d 31% · lasts until reset')
   expect(usageLine([limit('five_hour', 50, 2.5 * H)], NOW)).toBe('5h 50% · lasts until reset') // a tie

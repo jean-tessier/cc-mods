@@ -9,6 +9,7 @@ test('durations are compact, two units at most', () => {
   expect(duration(40 * M)).toBe('40m')
   expect(duration(H)).toBe('1h')
   expect(duration(H + 10 * M)).toBe('1h10m')
+  expect(duration(D)).toBe('1d')
   expect(duration(2 * D + 3 * H + 20 * M)).toBe('2d3h')
   expect(duration(3 * D)).toBe('3d')
 })
