@@ -50,7 +50,12 @@ test('a minute passing with no new usage updates the line', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.ui.mount(statusLine('mine'))
   await clock.advance(60_000)
-  expect(drawn).toEqual([`mine\n${LINE}`, 'mine\n5h 75% · out in ~1h (resets in 1h59m)'])
+  await clock.advance(60_000)
+  expect(drawn).toEqual([
+    `mine\n${LINE}`,
+    'mine\n5h 75% · out in ~1h (resets in 1h59m)',
+    'mine\n5h 75% · out in ~1h1m (resets in 1h58m)',
+  ])
 })
 
 test('with nothing to show the status line is left as it was', async ($, on) => {
