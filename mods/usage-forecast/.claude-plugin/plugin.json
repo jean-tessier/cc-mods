@@ -1,0 +1,8 @@
+{
+  "name": "usage-forecast",
+  "version": "0.1.0",
+  "description": "Shows how much of your Claude usage limits is used and forecasts when they run out",
+  "author": {
+    "name": "jean-tessier"
+  }
+}

@@ -8,6 +8,10 @@
     {
       "name": "agent-office",
       "source": "./mods/agent-office"
+    },
+    {
+      "name": "usage-forecast",
+      "source": "./mods/usage-forecast"
     }
   ]
 }
