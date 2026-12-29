@@ -26,8 +26,10 @@ is reported, it shows the percentage alone.
 
 - It shows only the limits Claude Code reports, which on some accounts is the
   seven-day one alone.
-- The line is blank until the session's first response, and always blank off a
-  Claude subscription: Claude Code reports no usage limits there.
+- Terminal only. It sits under your own status line, if you have one, and is
+  hidden when there is no row to spare for it.
+- It can show before your first prompt, as soon as Claude Code has usage limits
+  to report. Off a Claude subscription it reports none, so there is no line.
 - It updates when Claude Code reports new usage, so its times go stale while
   the session is idle.
 - An average pace is slow to notice a sudden burst or a long pause.
