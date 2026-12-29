@@ -2,6 +2,12 @@ import type { Register } from 'claude-code'
 import { usageLine } from './domain/forecast'
 
 export const register: Register = on => {
+  // Time passing moves the forecast too, so an idle session redraws each minute.
+  on('session.start', ($, e, next) => {
+    $.clock.every(60_000, () => $.ui.invalidate('ui.render'))
+    return next(e)
+  })
+
   on('session.measure', ($, e, next) => {
     $.ui.invalidate('ui.render')
     return next(e)
