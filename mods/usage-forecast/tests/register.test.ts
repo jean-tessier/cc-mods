@@ -13,6 +13,7 @@ const statusLine = (text: string | null, maxRows = 5) => ({
 // Stands in for the engine: answers the usage and records each text it is told to draw.
 const engine = (on: On, rateLimits: ReturnType<typeof used>) => {
   const seen = { clock: mock.clock(on, { now: NOW }), rateLimits, drawn: [] as (string | null)[] }
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { startedAt: NOW, context: { window: 200_000 }, rateLimits: seen.rateLimits } }))
   on('session.measure', (_, e) => ({ changed: e.changed }))
   on('ui.render', { component: 'StatusLine' }, ($, e) => {
@@ -42,6 +43,14 @@ test('a new measurement redraws the line with the new reading, and passes on', a
   await seen.clock.advance(100)
   expect(measured).toEqual({ changed: ['rateLimits'] })
   expect(seen.drawn).toEqual([`mine\n${LINE}`, 'mine\n5h 80% · out in ~45m (resets in 2h)'])
+})
+
+test('a minute passing with no new usage updates the line', async ($, on) => {
+  const { clock, drawn } = engine(on, used(75))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.ui.mount(statusLine('mine'))
+  await clock.advance(60_000)
+  expect(drawn).toEqual([`mine\n${LINE}`, 'mine\n5h 75% · out in ~1h (resets in 1h59m)'])
 })
 
 test('with nothing to show the status line is left as it was', async ($, on) => {
